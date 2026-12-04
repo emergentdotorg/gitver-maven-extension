@@ -40,11 +40,50 @@ class VersionFormatterTest {
   }
 
   @Test
-  void onTag_ignoresLabelAndFillsMissingParts() throws Exception {
+  void onTag_keepsPrereleaseAndBuild() throws Exception {
     commit("init");
-    tag("v1.2-rc1");
+    tag("v1.2.3-rc.1+build.7");
 
-    assertThat(format()).contains("1.2.0");
+    assertThat(format()).contains("1.2.3-rc.1+build.7");
+  }
+
+  @Test
+  void pastPrereleaseTag_snapshotsTheRelease() throws Exception {
+    commit("one");
+    tag("v1.2.3-rc.1");
+    commit("two");
+
+    assertThat(format()).contains("1.2.3-SNAPSHOT");
+  }
+
+  @Test
+  void dirtyOnPrereleaseTag_snapshotsTheRelease() throws Exception {
+    commit("one");
+    tag("v1.2.3-rc.1");
+    Files.writeString(tempDir.resolve("untracked.txt"), "x");
+
+    assertThat(format()).contains("1.2.3.dirty-SNAPSHOT");
+  }
+
+  @Test
+  void ignoresTagsThatAreNotVersions() throws Exception {
+    commit("one");
+    tag("v1.2.3");
+    commit("two");
+    tag("v1.3");
+    tag("deploy-prod");
+    tag("2024.01");
+
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
+  }
+
+  @Test
+  void noVersionWhenOnlyNonVersionTags() throws Exception {
+    commit("init");
+    tag("v1.2");
+    tag("release");
+
+    assertThat(format()).isEmpty();
   }
 
   @Test

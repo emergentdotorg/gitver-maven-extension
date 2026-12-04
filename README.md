@@ -58,16 +58,20 @@ All projects of a build must be in a single git repository.
 
 ## Version
 
-The version is calculated from the most recent tag reachable from `HEAD` by following first parents only (`git describe
---tags --first-parent`). A leading `v` is ignored (`v1.2.3` or `1.2.3`), and missing minor or patch numbers count as
-`0`.
+The version is calculated from the most recent version tag reachable from `HEAD` by following first parents only (`git
+describe --tags --first-parent`). A version tag is a [semantic version](https://semver.org), optionally prefixed with
+`v` (`v1.2.3` or `1.2.3`, also `v1.2.3-rc.1` or `1.2.3+build.5`). Other tags, such as `v1.2`, `1.2.3.4` or
+`deploy-prod`, are ignored.
 
-|              Git state               |                                 Version                                  |
-|--------------------------------------|--------------------------------------------------------------------------|
-| on the tag, no uncommitted changes   | `major.minor.patch` of the tag, e.g. `1.2.3`                             |
-| past the tag, no uncommitted changes | the tag with `patch` incremented plus `-SNAPSHOT`, e.g. `1.2.4-SNAPSHOT` |
-| uncommitted changes                  | as above plus `.dirty`, e.g. `1.2.4.dirty-SNAPSHOT`                      |
-| no tag found                         | the `revision` property already in the pom                               |
+|              Git state               |                                       Version                                        |
+|--------------------------------------|--------------------------------------------------------------------------------------|
+| on the tag, no uncommitted changes   | the tag without its `v`, e.g. `1.2.3` or `1.2.3-rc.1`                                |
+| past the tag, no uncommitted changes | `major.minor.patch` with `patch` incremented plus `-SNAPSHOT`, e.g. `1.2.4-SNAPSHOT` |
+| uncommitted changes                  | as above plus `.dirty`, e.g. `1.2.4.dirty-SNAPSHOT`                                  |
+| no version tag found                 | the `revision` property already in the pom                                           |
+
+After a pre-release tag the `patch` is not incremented, because the release it leads up to is still unreleased:
+`v1.2.3-rc.1` is followed by `1.2.3-SNAPSHOT`.
 
 Untracked files count as uncommitted changes, except `.gitver-pom.xml` files.
 
@@ -75,10 +79,10 @@ A `revision` given as a user or system property (e.g. `-Drevision=1.2.3`) takes 
 
 ## Environment variables
 
-|     Variable     |                                   Description                                   |
-|------------------|---------------------------------------------------------------------------------|
-| `GIT_TAG`        | Use this tag instead of the repository's, e.g. in CI builds of a detached head. |
-| `GITVER_DISABLE` | Set to `true` to disable the extension.                                         |
+|     Variable     |                                       Description                                       |
+|------------------|-----------------------------------------------------------------------------------------|
+| `GIT_TAG`        | Use this version tag instead of the repository's, e.g. in CI builds of a detached head. |
+| `GITVER_DISABLE` | Set to `true` to disable the extension.                                                 |
 
 ## When versioning is skipped
 

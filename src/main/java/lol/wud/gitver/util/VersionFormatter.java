@@ -1,9 +1,7 @@
 package lol.wud.gitver.util;
 
-import static lol.wud.gitver.util.StringUtil.nonNullOrElse;
-
+import java.math.BigInteger;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import lol.wud.gitver.git.GitSituation;
 
 public class VersionFormatter {
@@ -19,23 +17,22 @@ public class VersionFormatter {
       return Optional.empty();
     }
 
+    VersionTag tag =
+        VersionTag.parse(situation.tag())
+            .orElseThrow(() -> GitverException.of("Not a version tag: {}", situation.tag()));
+
     boolean dirty = !situation.clean();
-    boolean snapshot = dirty || situation.distance() != 0;
+    if (!dirty && situation.distance() == 0) {
+      return Optional.of(tag.version());
+    }
 
-    Matcher tag = VersionUtil.matchVersion(situation.tag());
-    String major = nonNullOrElse(tag.group("major"), "0");
-    String minor = nonNullOrElse(tag.group("minor"), "0");
-    String patch = nonNullOrElse(tag.group("patch"), "0");
-
-    String micro = snapshot ? VersionUtil.inc(patch) : patch;
-
-    StringBuilder sb = new StringBuilder(major).append(".").append(minor).append(".").append(micro);
+    // A pre-release precedes its release, so snapshots after it still lead up to that release.
+    BigInteger patch = tag.isPrerelease() ? tag.patch() : tag.patch().add(BigInteger.ONE);
+    StringBuilder sb = new StringBuilder();
+    sb.append(tag.major()).append('.').append(tag.minor()).append('.').append(patch);
     if (dirty) {
       sb.append(".dirty");
     }
-    if (snapshot) {
-      sb.append("-SNAPSHOT");
-    }
-    return Optional.of(VersionUtil.slugify(sb.toString()));
+    return Optional.of(sb.append("-SNAPSHOT").toString());
   }
 }

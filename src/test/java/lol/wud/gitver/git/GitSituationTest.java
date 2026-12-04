@@ -2,6 +2,7 @@ package lol.wud.gitver.git;
 
 import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -9,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import lol.wud.gitver.TestGit;
 import lol.wud.gitver.maven.GitverSession;
+import lol.wud.gitver.util.GitverException;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +49,27 @@ class GitSituationTest {
   }
 
   @Test
+  void create_rejectsTagOverrideThatIsNotAVersion() {
+    GitSituation situation = create(Map.of(), Map.of("GIT_TAG", "v3.1"));
+    assertThatThrownBy(situation::tag)
+        .isInstanceOf(GitverException.class)
+        .hasMessageContaining("GIT_TAG 'v3.1'");
+  }
+
+  @Test
+  void create_skipsNewerTagsThatAreNotVersions() throws Exception {
+    TestGit git = TestGit.open(tempDir);
+    git.tag("v1.0.0");
+    git.commit("two");
+    git.tag("v1.1");
+    git.tag("v1.1.0_final");
+    git.commit("three");
+    GitSituation situation = create(Map.of(), Map.of());
+    assertThat(situation.tag()).isEqualTo("v1.0.0");
+    assertThat(situation.distance()).isEqualTo(2);
+  }
+
+  @Test
   void create_countsCommitsWithoutTag() throws Exception {
     TestGit.open(tempDir).commit("two");
     GitSituation situation = create(Map.of(), Map.of());
@@ -58,11 +81,11 @@ class GitSituationTest {
   void create_tagWithDashes() throws Exception {
     TestGit git = TestGit.init(tempDir.resolve("dashes"));
     git.commit("one");
-    git.tag("release-1.2.3-rc-1");
+    git.tag("v1.2.3-rc-1");
     git.commit("two");
     GitSituation situation =
         requireNonNull(create(Map.of(), Map.of(), tempDir.resolve("dashes/pom.xml").toFile()));
-    assertThat(situation.tag()).isEqualTo("release-1.2.3-rc-1");
+    assertThat(situation.tag()).isEqualTo("v1.2.3-rc-1");
     assertThat(situation.distance()).isEqualTo(1);
   }
 

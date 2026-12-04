@@ -5,7 +5,9 @@ import static lol.wud.gitver.git.GitDescription.UNTAGGED;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -16,11 +18,14 @@ import lol.wud.gitver.util.ExecTool;
 import lol.wud.gitver.util.ExecTool.Result;
 import lol.wud.gitver.util.GitverException;
 import lol.wud.gitver.util.StringUtil;
+import lol.wud.gitver.util.VersionTag;
 import lombok.Builder.Default;
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 
+@Slf4j
 @Value
 @EqualsAndHashCode(callSuper = false)
 @lombok.Builder(toBuilder = true)
@@ -31,6 +36,11 @@ class DefaultGitSituation extends GitSituation {
 
   // The extension's own output must not make the work tree dirty, even when it isn't git-ignored.
   private static final String EXCLUDE_GITVER_POMS = ":(exclude,glob)**/" + Constants.GITVER_POM_XML;
+
+  private static final String[] DESCRIBE = {
+    "describe", "--tags", "--long", "--first-parent", "--abbrev=7",
+    "--match", "v[0-9]*", "--match", "[0-9]*", "HEAD"
+  };
 
   private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
@@ -54,19 +64,30 @@ class DefaultGitSituation extends GitSituation {
   GitDescription gitDescription() {
     Optional<String> tagOverride = getGitTagOverride();
     if (tagOverride.isPresent()) {
-      return new GitDescription(revParseHeadCommit(), tagOverride.get(), 0);
+      String tag = tagOverride.get();
+      if (!VersionTag.isVersionTag(tag)) {
+        throw new GitverException(
+            "GIT_TAG '%s' is not a semantic version, optionally prefixed with 'v'".formatted(tag));
+      }
+      return new GitDescription(revParseHeadCommit(), tag, 0);
     }
 
-    Result result =
-        invokeWithResult("describe", "--tags", "--long", "--first-parent", "--abbrev=7", "HEAD");
-
-    if (result.ok()) {
+    // The globs only narrow the candidates; tags that aren't versions are excluded one by one.
+    List<String> args = new ArrayList<>(List.of(DESCRIBE));
+    Result result;
+    while ((result = invokeWithResult(args.toArray(String[]::new))).ok()) {
       Matcher match = LONG_DESCRIPTION.matcher(result.out());
       if (!match.matches()) {
         throw new GitverException(
             "Unexpected `git describe` output in %s: '%s'".formatted(this.root(), result.out()));
       }
-      return new GitDescription(match.group(3), match.group(1), Integer.parseInt(match.group(2)));
+      String tag = match.group(1);
+      if (VersionTag.isVersionTag(tag)) {
+        return new GitDescription(match.group(3), tag, Integer.parseInt(match.group(2)));
+      }
+      log.debug("ignoring tag that is not a version: {}", tag);
+      args.add(args.size() - 1, "--exclude");
+      args.add(args.size() - 1, tag);
     }
 
     String stderr = result.err();
