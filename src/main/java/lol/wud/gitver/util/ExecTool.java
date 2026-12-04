@@ -53,15 +53,17 @@ public class ExecTool {
     // Drain both streams concurrently so a full pipe can't stall the process.
     CompletableFuture<String> out = read(proc.getInputStream(), "stdout");
     CompletableFuture<String> err = read(proc.getErrorStream(), "stderr");
+    Duration limit = Optional.ofNullable(timeout).orElse(DEFAULT_TIMEOUT);
     try {
       proc.getOutputStream().close();
-      long timeoutMs = Optional.ofNullable(timeout).orElse(DEFAULT_TIMEOUT).toMillis();
-      if (!proc.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
-        proc.destroyForcibly();
+      if (!proc.waitFor(limit.toMillis(), TimeUnit.MILLISECONDS)) {
         throw new GitverException(
-            "`%s` timed out after %s in %s".formatted(describe(args), timeout, directory));
+            "`%s` timed out after %s in %s".formatted(describe(args), limit, directory));
       }
       return new Result(directory, proc.exitValue(), out.get(), err.get(), args).normalize();
+    } catch (GitverException e) {
+      proc.destroyForcibly();
+      throw e;
     } catch (InterruptedException e) {
       proc.destroyForcibly();
       Thread.currentThread().interrupt();
