@@ -1,6 +1,6 @@
 name: Maven Verify
 
-# Runs the unit and integration tests for pull requests.
+# Checks formatting and runs the unit and integration tests for pull requests.
 
 on:
   workflow_dispatch:
@@ -17,7 +17,37 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  KEMPT_VERSION: "0.7.0"
+  KEMPT_SHA256: "2d1848b5795c97734b46b4217eb299e0d33d71214bd87846e181edeaeb3a3a6a"
+
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # google-java-format runs on the JVM unless kempt finds a native build
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Install kempt
+        run: |
+          set -euo pipefail
+          archive="kempt-fmt-x86_64-unknown-linux-gnu.tar.xz"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/ZacSweers/kempt/releases/download/v${KEMPT_VERSION}/${archive}"
+          echo "${KEMPT_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          tar -xJf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/kempt-fmt-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        run: kempt check
+
   verify:
     runs-on: ubuntu-latest
     steps:

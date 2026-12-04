@@ -98,11 +98,14 @@ ownership" errors that need `git config --global --add safe.directory <path>`).
 ```
 ./mvnw verify              # unit tests
 ./mvnw verify -Prun-its    # plus the integration tests in src/it
-./mvnw spotless:apply      # format the code
+./mvnw spotless:apply      # format poms, Groovy, YAML and Markdown
+kempt format               # format Java (google-java-format) and whitespace
 ```
 
-To format staged Java files automatically on each commit, enable the pre-commit hook once per clone:
+Java formatting is checked with [kempt](https://github.com/ZacSweers/kempt) (`kempt check`), which CI runs on every pull
+request. To format staged files automatically on each commit, install its pre-commit hook once per clone:
 
 ```
-git config core.hooksPath .githooks
+kempt install-hook
 ```
+
