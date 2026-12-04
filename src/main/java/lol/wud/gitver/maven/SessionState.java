@@ -13,41 +13,39 @@ import org.apache.maven.model.Model;
 @Slf4j
 class SessionState {
 
-    @Getter
-    private final GitverSession session;
+  @Getter private final GitverSession session;
 
-    private boolean contextResolved;
+  private boolean contextResolved;
 
-    @Getter
-    private Optional<GitverContext> context = Optional.empty();
+  @Getter private Optional<GitverContext> context = Optional.empty();
 
-    @Getter
-    private final Map<Path, Model> versionedModels = new ConcurrentHashMap<>();
+  @Getter private final Map<Path, Model> versionedModels = new ConcurrentHashMap<>();
 
-    public SessionState(GitverSession session) {
-        this.session = session;
+  public SessionState(GitverSession session) {
+    this.session = session;
+  }
+
+  public synchronized Optional<GitverContext> context(Model projectModel) {
+    if (!contextResolved) {
+      context = createContext(projectModel);
+      context
+          .map(GitverContext::gitSituation)
+          .map(VersionFormatter::new)
+          .flatMap(VersionFormatter::formatVersion)
+          .ifPresent(session::setDefaultRevision);
+      contextResolved = true;
     }
+    return context;
+  }
 
-    public synchronized Optional<GitverContext> context(Model projectModel) {
-        if (!contextResolved) {
-            context = createContext(projectModel);
-            context.map(GitverContext::gitSituation)
-                    .map(VersionFormatter::new)
-                    .flatMap(VersionFormatter::formatVersion)
-                    .ifPresent(session::setDefaultRevision);
-            contextResolved = true;
-        }
-        return context;
+  private Optional<GitverContext> createContext(Model projectModel) {
+    log.info("");
+    log.info(MavenUtil.extension(MavenUtil.gitverCoords()));
+    File pomFile = projectModel.getPomFile();
+    if (!pomFile.isFile()) {
+      log.debug("skipping - missing pom file: {}", pomFile);
+      return Optional.empty();
     }
-
-    private Optional<GitverContext> createContext(Model projectModel) {
-        log.info("");
-        log.info(MavenUtil.extension(MavenUtil.gitverCoords()));
-        File pomFile = projectModel.getPomFile();
-        if (!pomFile.isFile()) {
-            log.debug("skipping - missing pom file: {}", pomFile);
-            return Optional.empty();
-        }
-        return new GitverContextFactory(session).create(projectModel);
-    }
+    return new GitverContextFactory(session).create(projectModel);
+  }
 }
