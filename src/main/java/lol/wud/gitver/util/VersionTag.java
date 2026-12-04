@@ -24,8 +24,7 @@ public record VersionTag(
 
   static final Pattern PATTERN =
       Pattern.compile(
-          "v?(?<version>(?<major>%1$s)\\.(?<minor>%1$s)\\.(?<patch>%1$s)"
-                  .formatted(NUMBER)
+          "v?(?<version>(?<major>%1$s)\\.(?<minor>%1$s)\\.(?<patch>%1$s)".formatted(NUMBER)
               + "(?:-(?<prerelease>(?:%1$s)(?:\\.(?:%1$s))*))?".formatted(PRERELEASE_ID)
               + "(?:\\+(?<build>%1$s(?:\\.%1$s)*))?)".formatted(BUILD_ID));
 

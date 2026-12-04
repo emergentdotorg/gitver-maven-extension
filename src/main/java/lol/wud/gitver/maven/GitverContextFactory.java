@@ -2,6 +2,7 @@ package lol.wud.gitver.maven;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lol.wud.gitver.git.GitSituation;
@@ -13,9 +14,15 @@ import org.apache.maven.shared.utils.logging.MessageUtils;
 final class GitverContextFactory {
 
   private final GitverSession session;
+  private final Map<String, String> environment;
 
   GitverContextFactory(GitverSession session) {
+    this(session, System.getenv());
+  }
+
+  GitverContextFactory(GitverSession session, Map<String, String> environment) {
     this.session = session;
+    this.environment = environment;
   }
 
   @SuppressWarnings("deprecation")
@@ -48,7 +55,7 @@ final class GitverContextFactory {
   }
 
   private boolean isDisabled() {
-    boolean disabled = Boolean.parseBoolean(System.getenv("GITVER_DISABLE"));
+    boolean disabled = Boolean.parseBoolean(environment.get("GITVER_DISABLE"));
     if (disabled) {
       log.info("skip - versioning is disabled by GITVER_DISABLE");
     }
