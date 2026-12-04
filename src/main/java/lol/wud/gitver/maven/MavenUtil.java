@@ -35,11 +35,10 @@ final class MavenUtil {
         try (InputStream is = loader.getResourceAsStream(GITVER_PROPERTIES_PATH)) {
             Properties props = new Properties();
             props.load(is);
-            return Coords.builder()
-                    .setGroupId(props.getProperty("project.groupId"))
-                    .setArtifactId(props.getProperty("project.artifactId"))
-                    .setVersion(props.getProperty("project.version"))
-                    .build();
+            return Coords.of(
+                    props.getProperty("project.groupId"),
+                    props.getProperty("project.artifactId"),
+                    props.getProperty("project.version"));
         } catch (IOException e) {
             throw new GitverException("Failed to read " + GITVER_PROPERTIES_PATH, e);
         }
@@ -61,22 +60,6 @@ final class MavenUtil {
         } catch (IOException | XmlPullParserException e) {
             throw new GitverException("Failed to read " + pomFile, e);
         }
-    }
-
-    public static Path pomFile(Path dir, String relativePath) {
-        Path modulePomFile = dir.resolve(relativePath);
-        if (Files.isDirectory(modulePomFile)) {
-            modulePomFile = modulePomFile.resolve(Constants.POM_XML);
-        }
-        return modulePomFile;
-    }
-
-    public static File pomFile(File dir, String relativePath) {
-        File modulePomFile = new File(dir, relativePath);
-        if (modulePomFile.isDirectory()) {
-            modulePomFile = new File(modulePomFile, Constants.POM_XML);
-        }
-        return modulePomFile;
     }
 
     public static @Nullable BuildBase getBuild(ModelBase modelBase) {
@@ -103,7 +86,8 @@ final class MavenUtil {
 
     private static String logHeader(Coords coords, String metaInfo) {
         String plainLog = coords + " " + metaInfo;
-        String formattedLog = MessageUtils.buffer().a(" ")
+        String formattedLog = MessageUtils.buffer()
+                .a(" ")
                 .mojo(coords.toString())
                 .a(" ")
                 .strong(metaInfo)
@@ -113,9 +97,27 @@ final class MavenUtil {
         int padding = max(6, 72 - 2 - plainLog.length());
         int paddingLeft = (int) floor(padding / 2.0);
         int paddingRight = (int) ceil(padding / 2.0);
-        return MessageUtils.buffer().strong(repeat(pad, paddingLeft))
+        return MessageUtils.buffer()
+                .strong(repeat(pad, paddingLeft))
                 .a(formattedLog)
                 .strong(repeat(pad, paddingRight))
                 .build();
+    }
+
+    public static Path findMvnDirectory(File pomFile) {
+        return findMvnDirectory(pomFile.toPath());
+    }
+
+    public static Path findMvnDirectory(Path path) {
+        Path searchDirectory = path.toAbsolutePath().normalize();
+        searchDirectory = Files.isRegularFile(searchDirectory) ? searchDirectory.getParent() : searchDirectory;
+        while (searchDirectory != null) {
+            Path mvnDir = searchDirectory.resolve(".mvn");
+            if (Files.exists(mvnDir)) {
+                return mvnDir;
+            }
+            searchDirectory = searchDirectory.getParent();
+        }
+        throw GitverException.of("Can not find .mvn directory in hierarchy of {}", path);
     }
 }

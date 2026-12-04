@@ -8,24 +8,14 @@ public final class StringUtil {
 
     private StringUtil() {}
 
-    public static @Nullable String trim(@Nullable String value) {
-        return StringUtils.trim(value);
-    }
-
-    public static String rightPad(String str, int size) {
-        return rightPad(str, size, " ");
-    }
-
-    public static String rightPad(String str, int size, String delim) {
-        return StringUtils.rightPad(str, size, delim);
-    }
-
-    public static String leftPad(String str, int size) {
-        return leftPad(str, size, " ");
-    }
-
-    public static String leftPad(String str, int size, String delim) {
-        return StringUtils.leftPad(str, size, delim);
+    /**
+     * Returns the given string if it is nonempty; {@code null} otherwise.
+     *
+     * @param string the string to test and possibly return
+     * @return {@code string} itself if it is nonempty; {@code null} if it is empty or null
+     */
+    public static @Nullable String emptyToNull(@Nullable String string) {
+        return isEmpty(string) ? null : string;
     }
 
     public static String repeat(String str, int repeat) {

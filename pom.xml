@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0                       http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project
+    xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>lol.wud.gitver</groupId>
@@ -9,50 +12,6 @@
 
   <name>Gitver Maven Extension</name>
   <description>A Maven versioning extension based on Git status</description>
-
-  <prerequisites>
-    <maven>3.9.9</maven>
-  </prerequisites>
-
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <maven.compiler.source>${maven.compiler.release}</maven.compiler.source>
-    <maven.compiler.target>${maven.compiler.release}</maven.compiler.target>
-    <maven.version.rules>file://${project.basedir}/version-rules.xml</maven.version.rules>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <requiredMavenVersion>${project.prerequisites.maven}</requiredMavenVersion>
-    <revision>0.0.1-SNAPSHOT</revision>
-    <version.build-helper-maven-plugin>3.6.1</version.build-helper-maven-plugin>
-    <version.central-publishing-maven-plugin>0.12.0</version.central-publishing-maven-plugin>
-    <version.errorprone>2.42.0</version.errorprone>
-    <version.flatten-maven-plugin>1.9.0</version.flatten-maven-plugin>
-    <version.jacoco-maven-plugin>0.8.16</version.jacoco-maven-plugin>
-    <version.license-maven-plugin>2.9.0</version.license-maven-plugin>
-    <version.lombok>1.18.48</version.lombok>
-    <version.maven-compiler-plugin>3.16.0</version.maven-compiler-plugin>
-    <version.maven-dependency-plugin>3.11.0</version.maven-dependency-plugin>
-    <version.maven-deploy-plugin>3.2.0</version.maven-deploy-plugin>
-    <version.maven-enforcer-plugin>3.7.0</version.maven-enforcer-plugin>
-    <version.maven-gpg-plugin>3.2.8</version.maven-gpg-plugin>
-    <version.maven-help-plugin>3.5.1</version.maven-help-plugin>
-    <version.maven-invoker-plugin>3.10.1</version.maven-invoker-plugin>
-    <version.maven-jar-plugin>3.5.1</version.maven-jar-plugin>
-    <version.maven-javadoc-plugin>3.12.0</version.maven-javadoc-plugin>
-    <version.maven-plugin-plugin>3.16.0</version.maven-plugin-plugin>
-    <version.maven-plugin-tools>3.16.0</version.maven-plugin-tools>
-    <version.maven-release-plugin>3.3.1</version.maven-release-plugin>
-    <version.maven-resources-plugin>3.5.0</version.maven-resources-plugin>
-    <version.maven-source-plugin>3.4.0</version.maven-source-plugin>
-    <version.maven-surefire-plugin>3.6.1</version.maven-surefire-plugin>
-    <version.mrm-maven-plugin>2.1.0</version.mrm-maven-plugin>
-    <version.nullaway>0.14.3</version.nullaway>
-    <version.palantir-java-format>2.103.0</version.palantir-java-format>
-    <version.sisu-maven-plugin>1.1.2</version.sisu-maven-plugin>
-    <version.slf4j>1.7.36</version.slf4j>
-    <version.spotless-maven-plugin>3.12.0</version.spotless-maven-plugin>
-    <version.versions-maven-plugin>2.25.2</version.versions-maven-plugin>
-  </properties>
 
   <url>https://github.com/emergentdotorg/gitver</url>
   <inceptionYear>2025</inceptionYear>
@@ -78,6 +37,10 @@
     </developer>
   </developers>
 
+  <prerequisites>
+    <maven>3.9.9</maven>
+  </prerequisites>
+
   <scm>
     <connection>scm:git:https://github.com/emergentdotorg/gitver</connection>
     <developerConnection>scm:ssh:git@github.com:emergentdotorg/gitver</developerConnection>
@@ -89,6 +52,45 @@
     <system>github.com</system>
     <url>https://github.com/emergentdotorg/gitver/issues</url>
   </issueManagement>
+
+  <properties>
+    <javadoc.sourcepath>${project.basedir}/src/main/java</javadoc.sourcepath>
+    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.source>${maven.compiler.release}</maven.compiler.source>
+    <maven.compiler.target>${maven.compiler.release}</maven.compiler.target>
+    <maven.version.rules>file://${project.basedir}/version-rules.xml</maven.version.rules>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <raw.emergentdotorg.url>https://raw.githubusercontent.com/emergentdotorg</raw.emergentdotorg.url>
+    <requiredMavenVersion>${project.prerequisites.maven}</requiredMavenVersion>
+    <revision>0.0.1-SNAPSHOT</revision>
+    <version.build-helper-maven-plugin>3.6.1</version.build-helper-maven-plugin>
+    <version.central-publishing-maven-plugin>0.12.0</version.central-publishing-maven-plugin>
+    <version.errorprone>2.42.0</version.errorprone>
+    <version.jacoco-maven-plugin>0.8.16</version.jacoco-maven-plugin>
+    <version.license-maven-plugin>2.9.0</version.license-maven-plugin>
+    <version.lombok>1.18.48</version.lombok>
+    <version.maven-compiler-plugin>3.16.0</version.maven-compiler-plugin>
+    <version.maven-dependency-plugin>3.11.0</version.maven-dependency-plugin>
+    <version.maven-deploy-plugin>3.2.0</version.maven-deploy-plugin>
+    <version.maven-enforcer-plugin>3.7.0</version.maven-enforcer-plugin>
+    <version.maven-gpg-plugin>3.2.8</version.maven-gpg-plugin>
+    <version.maven-invoker-plugin>3.10.1</version.maven-invoker-plugin>
+    <version.maven-jar-plugin>3.5.1</version.maven-jar-plugin>
+    <version.maven-javadoc-plugin>3.12.0</version.maven-javadoc-plugin>
+    <version.maven-plugin-plugin>3.16.0</version.maven-plugin-plugin>
+    <version.maven-plugin-tools>3.16.0</version.maven-plugin-tools>
+    <version.maven-resources-plugin>3.5.0</version.maven-resources-plugin>
+    <version.maven-source-plugin>3.4.0</version.maven-source-plugin>
+    <version.maven-surefire-plugin>3.6.1</version.maven-surefire-plugin>
+    <version.mrm-maven-plugin>2.1.0</version.mrm-maven-plugin>
+    <version.nullaway>0.14.3</version.nullaway>
+    <version.palantir-java-format>2.103.0</version.palantir-java-format>
+    <version.sisu-maven-plugin>1.1.2</version.sisu-maven-plugin>
+    <version.slf4j>1.7.36</version.slf4j>
+    <version.spotless-maven-plugin>3.12.0</version.spotless-maven-plugin>
+    <version.versions-maven-plugin>2.25.2</version.versions-maven-plugin>
+  </properties>
 
   <build>
     <resources>
@@ -114,13 +116,71 @@
           <artifactId>spotless-maven-plugin</artifactId>
           <version>${version.spotless-maven-plugin}</version>
           <configuration>
-            <java>
-              <removeUnusedImports />
+            <formats>
+              <format>
+                <includes>
+                  <include>**/*.yaml</include>
+                  <include>**/*.yml</include>
+                </includes>
+                <prettier>
+                  <prettierVersion>2.0.5</prettierVersion>
+                  <config>
+                    <useTabs>false</useTabs>
+                  </config>
+                </prettier>
+              </format>
+            </formats>
+            <groovy>
+              <includes>
+                <include>src/**/*.groovy</include>
+              </includes>
               <importOrder />
-              <palantirJavaFormat>
-                <version>${version.palantir-java-format}</version>
-              </palantirJavaFormat>
-            </java>
+              <removeSemicolons />
+            </groovy>
+            <markdown>
+              <includes>
+                <include>**/*.md</include>
+              </includes>
+              <flexmark>
+                <emulationProfile>COMMONMARK</emulationProfile>
+                <formatterOptions>
+                  <rightMargin>120</rightMargin>
+                </formatterOptions>
+              </flexmark>
+            </markdown>
+            <pom>
+              <includes>
+                <include>pom.xml</include>
+              </includes>
+              <sortPom>
+                <encoding>UTF-8</encoding>
+                <lineSeparator>\n</lineSeparator>
+                <expandEmptyElements>false</expandEmptyElements>
+                <spaceBeforeCloseEmptyElement>true</spaceBeforeCloseEmptyElement>
+                <keepBlankLines>true</keepBlankLines>
+                <endWithNewline>true</endWithNewline>
+                <nrOfIndentSpace>2</nrOfIndentSpace>
+                <indentBlankLines>false</indentBlankLines>
+                <indentSchemaLocation>false</indentSchemaLocation>
+                <indentAttribute>all</indentAttribute>
+                <sortOrderFile>${raw.emergentdotorg.url}/maven-parent/main/sortpom-order.xml</sortOrderFile>
+                <sortDependencies>scope,groupId,artifactId</sortDependencies>
+                <sortDependencyManagement>scope,groupId,artifactId</sortDependencyManagement>
+                <sortDependencyExclusions>groupId,artifactId</sortDependencyExclusions>
+                <sortPlugins>groupId,artifactId</sortPlugins>
+                <sortProperties>true</sortProperties>
+                <sortModules>true</sortModules>
+                <sortExecutions>true</sortExecutions>
+              </sortPom>
+            </pom>
+            <shell>
+              <includes>
+                <include>**/*.sh</include>
+              </includes>
+              <shfmt>
+                <version>*</version>
+              </shfmt>
+            </shell>
           </configuration>
         </plugin>
         <plugin>
@@ -240,6 +300,14 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-javadoc-plugin</artifactId>
           <version>${version.maven-javadoc-plugin}</version>
+          <configuration>
+            <doclint>none</doclint>
+            <locale>en</locale>
+            <notimestamp>true</notimestamp>
+            <quiet>true</quiet>
+            <show>protected</show>
+            <sourcepath>${javadoc.sourcepath}</sourcepath>
+          </configuration>
         </plugin>
 
         <plugin>
@@ -262,10 +330,10 @@
           <executions>
             <execution>
               <id>copy-license</id>
-              <phase>process-resources</phase>
               <goals>
                 <goal>copy-resources</goal>
               </goals>
+              <phase>process-resources</phase>
               <configuration>
                 <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
                 <resources>
@@ -307,12 +375,6 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${version.maven-surefire-plugin}</version>
-        </plugin>
-
-        <plugin>
-          <groupId>org.codehaus.mojo</groupId>
-          <artifactId>flatten-maven-plugin</artifactId>
-          <version>${version.flatten-maven-plugin}</version>
         </plugin>
 
         <plugin>
@@ -359,10 +421,10 @@
             </execution>
             <execution>
               <id>report</id>
-              <phase>prepare-package</phase>
               <goals>
                 <goal>report</goal>
               </goals>
+              <phase>prepare-package</phase>
             </execution>
           </executions>
         </plugin>
@@ -699,37 +761,6 @@
     </profile>
 
     <profile>
-      <id>flatten</id>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.codehaus.mojo</groupId>
-            <artifactId>flatten-maven-plugin</artifactId>
-            <configuration>
-              <updatePomFile>true</updatePomFile>
-              <flattenMode>resolveCiFriendliesOnly</flattenMode>
-            </configuration>
-            <executions>
-              <execution>
-                <id>clean</id>
-                <goals>
-                  <goal>clean</goal>
-                </goals>
-              </execution>
-              <execution>
-                <id>flatten</id>
-                <goals>
-                  <goal>flatten</goal>
-                </goals>
-                <phase>process-resources</phase>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-
-    <profile>
       <id>deploy</id>
       <activation>
         <property>
@@ -771,58 +802,6 @@
     </profile>
 
     <profile>
-      <id>javadoc</id>
-      <activation>
-        <property>
-          <name>env.DEPLOY_SERVER</name>
-        </property>
-      </activation>
-      <properties>
-        <delombok.sources>${project.build.directory}/generated-sources/delombok</delombok.sources>
-      </properties>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-javadoc-plugin</artifactId>
-            <configuration>
-              <doclint>none</doclint>
-              <locale>en</locale>
-              <notimestamp>true</notimestamp>
-              <quiet>true</quiet>
-              <show>protected</show>
-              <sourcepath>${delombok.sources}</sourcepath>
-              <archive>
-                <manifest>
-                  <addDefaultSpecificationEntries>true</addDefaultSpecificationEntries>
-                  <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
-                </manifest>
-              </archive>
-            </configuration>
-          </plugin>
-          <plugin>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok-maven-plugin</artifactId>
-            <configuration>
-              <addOutputDirectory>false</addOutputDirectory>
-              <sourceDirectory>src/main/java</sourceDirectory>
-              <outputDirectory>${delombok.sources}</outputDirectory>
-            </configuration>
-            <executions>
-              <execution>
-                <id>delombok</id>
-                <goals>
-                  <goal>delombok</goal>
-                </goals>
-                <phase>process-sources</phase>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-
-    <profile>
       <id>deploy-central</id>
       <activation>
         <property>
@@ -836,6 +815,39 @@
             <groupId>org.sonatype.central</groupId>
             <artifactId>central-publishing-maven-plugin</artifactId>
             <extensions>true</extensions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>delombok</id>
+      <activation>
+        <property>
+          <name>env.DEPLOY_SERVER</name>
+        </property>
+      </activation>
+      <properties>
+        <javadoc.sourcepath>${project.build.directory}/generated-sources/delombok</javadoc.sourcepath>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok-maven-plugin</artifactId>
+            <configuration>
+              <addOutputDirectory>false</addOutputDirectory>
+              <sourceDirectory>src/main/java</sourceDirectory>
+            </configuration>
+            <executions>
+              <execution>
+                <id>delombok</id>
+                <goals>
+                  <goal>delombok</goal>
+                </goals>
+                <phase>process-sources</phase>
+              </execution>
+            </executions>
           </plugin>
         </plugins>
       </build>

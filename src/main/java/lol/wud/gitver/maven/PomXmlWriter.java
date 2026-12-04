@@ -3,7 +3,8 @@ package lol.wud.gitver.maven;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
 import static java.util.stream.Collectors.toMap;
-import static lol.wud.gitver.maven.Constants.GITVER_POM_FILENAME;
+import static lol.wud.gitver.maven.Constants.GITVER_POM_XML;
+import static lol.wud.gitver.maven.Constants.REVISION;
 
 import de.pdark.decentxml.Document;
 import de.pdark.decentxml.Element;
@@ -31,11 +32,13 @@ import org.apache.maven.model.ReportPlugin;
 import org.apache.maven.model.Reporting;
 
 /**
- * Serializes an updated maven {@link Model} to a git versioned pom file by patching the values of
- * the original pom's XML, so formatting and comments are preserved.
+ * Serializes a Maven {@link Model} to a pom file by patching the values of the original pom's XML.
  */
 @Slf4j
 class PomXmlWriter {
+
+    /** The id maven gives a profile that has none. */
+    private static final String DEFAULT_PROFILE_ID = "default";
 
     private PomXmlWriter() {}
 
@@ -48,20 +51,24 @@ class PomXmlWriter {
     static Path write(Model projectModel, Path locatedPom) {
         Model model = projectModel.clone();
 
-        Path versionedPomFile = model.getProjectDirectory().toPath().resolve(GITVER_POM_FILENAME);
+        Path versionedPomFile = model.getProjectDirectory().toPath().resolve(GITVER_POM_XML);
         log.info("generating {}", versionedPomFile);
 
-        model.getProperties().remove("revision");
-        model.getProfiles().forEach(profile -> profile.getProperties().remove("revision"));
+        model.getProperties().remove(REVISION);
+        model.getProfiles().forEach(profile -> profile.getProperties().remove(REVISION));
 
         Document versionedPomDoc = readXml(locatedPom);
         Element projectEl = versionedPomDoc.getChild("project");
-        updateParentVersion(projectEl, model.getParent());
-        updateVersion(projectEl, model);
-        updatePropertyValues(projectEl, model);
-        updateDependencyVersion(projectEl, model);
-        updatePlugins(projectEl, model.getBuild(), model.getReporting());
-        updateProfiles(projectEl, model.getProfiles());
+        try {
+            updateParentVersion(projectEl, model.getParent());
+            updateVersion(projectEl, model);
+            updatePropertyValues(projectEl, model);
+            updateDependencyVersion(projectEl, model);
+            updatePlugins(projectEl, model.getBuild(), model.getReporting());
+            updateProfiles(projectEl, model.getProfiles());
+        } catch (IllegalStateException e) {
+            throw new GitverException("Failed to version %s: %s".formatted(locatedPom, e.getMessage()), e);
+        }
         writeXml(versionedPomFile, versionedPomDoc);
         return versionedPomFile;
     }
@@ -77,10 +84,8 @@ class PomXmlWriter {
 
     private static void writeXml(Path file, Document doc) {
         try {
-            String content = doc.toXML();
-            // do not write if there is no change
+            String content = doc.toXML().replaceAll("\n\\s*\n", "\n");
             if (!Files.isRegularFile(file) || !content.equals(Files.readString(file, UTF_8))) {
-                content = content.replaceAll("\n\\s*\n", "\n");
                 Files.writeString(file, content, UTF_8);
             }
         } catch (IOException e) {
@@ -94,7 +99,7 @@ class PomXmlWriter {
             return;
         }
 
-        ofNullable(propertiesEl.getChild("revision")).ifPresent(node -> {
+        ofNullable(propertiesEl.getChild(REVISION)).ifPresent(node -> {
             propertiesEl.removeNode(node);
             log.debug("Removed project revision property");
         });
@@ -114,10 +119,12 @@ class PomXmlWriter {
         }
         Map<String, Profile> profileMap = profiles.stream().collect(toMap(Profile::getId, it -> it));
         for (Element profileEl : profilesEl.getChildren("profile")) {
-            String profileId = profileEl.getChild("id").getText().trim();
+            String profileId = ofNullable(profileEl.getChild("id"))
+                    .map(el -> el.getText().trim())
+                    .orElse(DEFAULT_PROFILE_ID);
             Profile profile = profileMap.get(profileId);
             if (profile == null) {
-                throw new IllegalArgumentException("Unexpected xml profile without model: " + profileId);
+                throw new IllegalStateException("xml profile without model: " + profileId);
             }
             updatePropertyValues(profileEl, profile);
             updateDependencyVersion(profileEl, profile);
@@ -127,8 +134,7 @@ class PomXmlWriter {
 
     private static void updateParentVersion(Element projectEl, Parent parent) {
         ofNullable(projectEl.getChild("parent")).ifPresent(parentEl -> {
-            Element parentVersionEl = parentEl.getChild("version");
-            parentVersionEl.setText(parent.getVersion());
+            ofNullable(parentEl.getChild("version")).ifPresent(el -> el.setText(parent.getVersion()));
         });
     }
 
@@ -148,7 +154,7 @@ class PomXmlWriter {
     private static void updateDependencyVersion(Element dependenciesEl, List<Dependency> dependencies) {
         forEachPair(dependenciesEl.getChildren(), dependencies, (dependencyEl, dependency) -> {
             if (!Objects.equals(dependency.getManagementKey(), getDependencyManagementKey(dependencyEl))) {
-                throw new IllegalArgumentException("Unexpected difference of xml and model dependencies order");
+                throw new IllegalStateException("xml and model dependencies differ in order");
             }
 
             ofNullable(dependencyEl.getChild("version")).ifPresent(dependencyVersionEl -> {
@@ -188,7 +194,7 @@ class PomXmlWriter {
     private static void updatePlugins(Element pluginsEl, List<Plugin> plugins) {
         forEachPair(pluginsEl.getChildren(), plugins, (pluginEl, plugin) -> {
             if (!Objects.equals(plugin.getKey(), getPluginKey(pluginEl))) {
-                throw new IllegalArgumentException("Unexpected difference of xml and model plugin order");
+                throw new IllegalStateException("xml and model plugins differ in order");
             }
 
             ofNullable(pluginEl.getChild("version"))
@@ -204,9 +210,8 @@ class PomXmlWriter {
 
     private static void updateReportPluginVersions(Element pluginsEl, List<ReportPlugin> plugins) {
         forEachPair(pluginsEl.getChildren(), plugins, (pluginEl, plugin) -> {
-            // sanity check
             if (!Objects.equals(plugin.getKey(), getPluginKey(pluginEl))) {
-                throw new IllegalArgumentException("Unexpected difference of xml and model report plugin order");
+                throw new IllegalStateException("xml and model report plugins differ in order");
             }
 
             ofNullable(pluginEl.getChild("version"))
@@ -226,7 +231,8 @@ class PomXmlWriter {
     private static <T1, T2> void forEachPair(
             Collection<T1> collection1, Collection<T2> collection2, BiConsumer<T1, T2> consumer) {
         if (collection1.size() != collection2.size()) {
-            throw new IllegalArgumentException("Collections sizes are not equals");
+            throw new IllegalStateException(
+                    "xml has %d elements but the model has %d".formatted(collection1.size(), collection2.size()));
         }
 
         Iterator<T1> iter1 = collection1.iterator();

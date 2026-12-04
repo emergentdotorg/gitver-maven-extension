@@ -1,12 +1,11 @@
 # Gitver Maven Extension
 
-A Maven core extension that derives project versions from git: the most recent version tag and
-the distance to it.
+A Maven core extension that derives project versions from git: the most recent version tag and the distance to it.
 
-The extension rewrites the versions of the project, its parent, and every related project
-referenced as a dependency or plugin. It writes the result to `.gitver-pom.xml` next to each
-`pom.xml`, and by default attaches that file as the installed and deployed POM. Add
-`.gitver-pom.xml` to your `.gitignore`.
+The extension sets the `revision` property from git and replaces `${revision}` in the poms of the project and its
+related projects (parents and modules in the same git repository). It writes the result to `.gitver-pom.xml` next to
+each `pom.xml`, and attaches that file as the installed and deployed POM. Add `.gitver-pom.xml` to your `.gitignore`; it
+is never counted as an uncommitted change either way.
 
 ## Requirements
 
@@ -27,38 +26,71 @@ Register the extension in `.mvn/extensions.xml`:
 </extensions>
 ```
 
+Use `${revision}` as the version of each project, or as its parent version:
+
+```xml
+<project>
+  <groupId>com.example</groupId>
+  <artifactId>parent</artifactId>
+  <version>${revision}</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <!-- used when the repository has no tag -->
+    <revision>0.0.1-SNAPSHOT</revision>
+  </properties>
+</project>
+```
+
+```xml
+<project>
+  <parent>
+    <groupId>com.example</groupId>
+    <artifactId>parent</artifactId>
+    <version>${revision}</version>
+  </parent>
+  <artifactId>module</artifactId>
+</project>
+```
+
+A related project that uses `${revision}` for neither its own nor its parent version is left unchanged, with a warning.
+All projects of a build must be in a single git repository.
+
 ## Version
 
-The version is calculated from the most recent tag reachable from `HEAD` by following first
-parents only (`git describe --tags --first-parent`). A leading `v` is ignored (`v1.2.3` or
-`1.2.3`), and missing minor or patch numbers count as `0`.
+The version is calculated from the most recent tag reachable from `HEAD` by following first parents only (`git describe
+--tags --first-parent`). A leading `v` is ignored (`v1.2.3` or `1.2.3`), and missing minor or patch numbers count as
+`0`.
 
-| Git state                            | Version                                                     |
-|--------------------------------------|-------------------------------------------------------------|
-| on the tag, no uncommitted changes   | `major.minor.patch` of the tag, e.g. `1.2.3`                |
-| past the tag, or uncommitted changes | the tag with `patch` incremented plus `-SNAPSHOT`, e.g. `1.2.4-SNAPSHOT` |
-| no tag found                         | the version already in the pom                              |
+|              Git state               |                                 Version                                  |
+|--------------------------------------|--------------------------------------------------------------------------|
+| on the tag, no uncommitted changes   | `major.minor.patch` of the tag, e.g. `1.2.3`                             |
+| past the tag, no uncommitted changes | the tag with `patch` incremented plus `-SNAPSHOT`, e.g. `1.2.4-SNAPSHOT` |
+| uncommitted changes                  | as above plus `.dirty`, e.g. `1.2.4.dirty-SNAPSHOT`                      |
+| no tag found                         | the `revision` property already in the pom                               |
 
-Untracked files count as uncommitted changes.
+Untracked files count as uncommitted changes, except `.gitver-pom.xml` files.
+
+A `revision` given as a user or system property (e.g. `-Drevision=1.2.3`) takes precedence over the version from git.
 
 ## Environment variables
 
-| Variable          | Description                                                                        |
-|-------------------|------------------------------------------------------------------------------------|
-| `GIT_TAG`         | Use this tag instead of the repository's, e.g. in CI builds of a detached head.    |
-| `GITVER_DISABLE`  | Set to `true` to disable the extension.                                            |
+|     Variable     |                                   Description                                   |
+|------------------|---------------------------------------------------------------------------------|
+| `GIT_TAG`        | Use this tag instead of the repository's, e.g. in CI builds of a detached head. |
+| `GITVER_DISABLE` | Set to `true` to disable the extension.                                         |
 
 ## When versioning is skipped
 
-The extension leaves a project unchanged, and logs why, when the pom is not inside a git work
-tree or when `GITVER_DISABLE=true`. It fails the build when `git` can't be run, doesn't finish
-within 30 seconds, or refuses to read the repository (for example, "dubious ownership" errors
-that need `git config --global --add safe.directory <path>`).
+The extension leaves a project unchanged, and logs why, when the pom is not inside a git work tree, when
+`GITVER_DISABLE=true`, or when neither the project nor its parent version is `${revision}`. It fails the build when
+`git` can't be run, doesn't finish within 30 seconds, or refuses to read the repository (for example, "dubious
+ownership" errors that need `git config --global --add safe.directory <path>`).
 
 ## Logging
 
-| Property                                  | Description                            |
-|-------------------------------------------|----------------------------------------|
+|                  Property                   |               Description                |
+|---------------------------------------------|------------------------------------------|
 | `-Dorg.slf4j.simpleLogger.showLogName=true` | Show slf4j logger names in the maven log |
 
 ## Building
@@ -66,12 +98,11 @@ that need `git config --global --add safe.directory <path>`).
 ```
 ./mvnw verify              # unit tests
 ./mvnw verify -Prun-its    # plus the integration tests in src/it
-./mvnw spotless:apply      # format the code (palantir-java-format)
+./mvnw spotless:apply      # format the code
 ```
 
-The build fails when code is not formatted, so run `spotless:apply` before committing.
+To format staged Java files automatically on each commit, enable the pre-commit hook once per clone:
 
-## Credits
-
-Special thanks to the [qoomon/maven-git-versioning-extension](https://github.com/qoomon/maven-git-versioning-extension)
-project for a large portion of the inspiration behind this project!
+```
+git config core.hooksPath .githooks
+```

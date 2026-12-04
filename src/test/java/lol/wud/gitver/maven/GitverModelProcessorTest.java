@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import lol.wud.gitver.TestGit;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** One processor instance serving several sessions, as in a long-lived process such as mvnd. */
 class GitverModelProcessorTest {
 
     private static final String POM = """
@@ -27,7 +25,10 @@ class GitverModelProcessorTest {
           <modelVersion>4.0.0</modelVersion>
           <groupId>test.group</groupId>
           <artifactId>project</artifactId>
-          <version>0.0.1-SNAPSHOT</version>
+          <version>${revision}</version>
+          <properties>
+            <revision>0.0.1-SNAPSHOT</revision>
+          </properties>
         </project>
         """;
 
@@ -43,7 +44,7 @@ class GitverModelProcessorTest {
     void setUp() throws Exception {
         pomFile = tempDir.resolve("pom.xml").toFile();
         Files.writeString(pomFile.toPath(), POM);
-        Files.writeString(tempDir.resolve(".gitignore"), Constants.GITVER_POM_FILENAME + "\n");
+        Files.writeString(tempDir.resolve(".gitignore"), Constants.GITVER_POM_XML + "\n");
         Files.createDirectory(tempDir.resolve(".mvn"));
         Files.writeString(tempDir.resolve(".mvn/maven.config"), "");
 
@@ -70,7 +71,7 @@ class GitverModelProcessorTest {
 
     @Test
     void modelReadOutsideSessionIsUnchangedAndDoesNotDisableLaterSessions() throws Exception {
-        assertThat(read().getVersion()).isEqualTo("0.0.1-SNAPSHOT");
+        assertThat(read().getVersion()).isEqualTo("${revision}");
 
         sessionHolder.start(session());
         assertThat(read().getVersion()).isEqualTo("1.0.0");
@@ -82,7 +83,7 @@ class GitverModelProcessorTest {
     }
 
     private static GitverSession session() {
-        return new GitverSession(Instant.now(), new DefaultMavenExecutionRequest());
+        return new GitverSession(new DefaultMavenExecutionRequest());
     }
 
     /** Stands in for maven's default processor. */

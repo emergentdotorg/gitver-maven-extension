@@ -1,16 +1,11 @@
 package lol.wud.gitver.maven;
 
-import static lol.wud.gitver.util.StringUtil.nonNullOrEmpty;
-
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lol.wud.gitver.util.StringUtil;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder.Default;
-import lombok.Value;
+import lombok.With;
 import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Model;
@@ -20,57 +15,34 @@ import org.apache.maven.model.ReportPlugin;
 import org.apache.maven.project.MavenProject;
 import org.jspecify.annotations.Nullable;
 
-@Value
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
-@lombok.Builder(toBuilder = true, setterPrefix = "set")
-class Coords implements Comparable<Coords> {
+record Coords(
+        @With String groupId, @With String artifactId, @With String version) implements Comparable<Coords> {
 
-    private static final Comparator<Coords> COMPARATOR = Comparator.comparing(Coords::getGroupId)
-            .thenComparing(Coords::getArtifactId)
-            .thenComparing(coords -> new ComparableVersion(coords.getVersion()));
+    private static final Comparator<Coords> COMPARATOR = Comparator.comparing(Coords::groupId)
+            .thenComparing(Coords::artifactId)
+            .thenComparing(coords -> new ComparableVersion(coords.version()));
 
-    @Default
-    String groupId = "";
-
-    @Default
-    String artifactId = "";
-
-    @Default
-    String version = "";
-
-    public String getProjectId() {
-        return sansVersion().toString();
-    }
-
-    public Coords sansVersion() {
-        return StringUtil.isEmpty(version) ? this : toBuilder().setVersion(null).build();
-    }
-
-    @Override
-    public String toString() {
-        return Stream.of(groupId, artifactId, version)
-                .filter(StringUtil::isNotEmpty)
-                .collect(Collectors.joining(":"));
+    Coords(@Nullable String groupId, @Nullable String artifactId, @Nullable String version) {
+        this.groupId = Optional.ofNullable(groupId).orElse("");
+        this.artifactId = Optional.ofNullable(artifactId).orElse("");
+        this.version = Optional.ofNullable(version).orElse("");
     }
 
     public static Coords of(@Nullable String groupId, @Nullable String artifactId) {
-        return Coords.builder().setGroupId(groupId).setArtifactId(artifactId).build();
+        return of(groupId, artifactId, null);
     }
 
     public static Coords of(@Nullable String groupId, @Nullable String artifactId, @Nullable String version) {
-        return Coords.builder()
-                .setGroupId(groupId)
-                .setArtifactId(artifactId)
-                .setVersion(version)
-                .build();
+        return new Coords(groupId, artifactId, version);
     }
 
     public static Coords of(Model model) {
-        Optional<Parent> parent = Optional.ofNullable(model.getParent());
         String groupId = Optional.ofNullable(model.getGroupId())
-                .orElseGet(() -> parent.map(Parent::getGroupId).orElse(null));
+                .or(() -> Optional.ofNullable(model.getParent()).map(Parent::getGroupId))
+                .orElse(null);
         String version = Optional.ofNullable(model.getVersion())
-                .orElseGet(() -> parent.map(Parent::getVersion).orElse(null));
+                .or(() -> Optional.ofNullable(model.getParent()).map(Parent::getVersion))
+                .orElse(null);
         return of(groupId, model.getArtifactId(), version);
     }
 
@@ -94,35 +66,23 @@ class Coords implements Comparable<Coords> {
         return of(project.getGroupId(), project.getArtifactId(), project.getVersion());
     }
 
+    public String getProjectId() {
+        return sansVersion().toString();
+    }
+
+    public Coords sansVersion() {
+        return StringUtil.isEmpty(version) ? this : withVersion("");
+    }
+
+    @Override
+    public String toString() {
+        return Stream.of(groupId, artifactId, version)
+                .filter(StringUtil::isNotEmpty)
+                .collect(Collectors.joining(":"));
+    }
+
     @Override
     public int compareTo(Coords o) {
         return COMPARATOR.compare(this, o);
-    }
-
-    @SuppressWarnings({"unused", "NullAway.Init"})
-    public static class Builder {
-
-        public Builder setGroupId(@Nullable String groupId) {
-            this.groupId$value = nonNullOrEmpty(groupId);
-            this.groupId$set = true;
-            return this;
-        }
-
-        public Builder setArtifactId(@Nullable String artifactId) {
-            this.artifactId$value = nonNullOrEmpty(artifactId);
-            this.artifactId$set = true;
-            return this;
-        }
-
-        public Builder setVersion(@Nullable String version) {
-            this.version$value = nonNullOrEmpty(version);
-            this.version$set = true;
-            return this;
-        }
-
-        @Override
-        public String toString() {
-            return build().toString();
-        }
     }
 }

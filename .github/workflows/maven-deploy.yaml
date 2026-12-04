@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release, e.g. 1.2.3 (default: next patch after the latest tag)'
+        description: "Version to release, e.g. 1.2.3 (default: next patch after the latest tag)"
         required: false
         type: string
 
@@ -38,9 +38,9 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:
-          java-version: '17'
-          distribution: 'temurin'
-          cache: 'maven'
+          java-version: "17"
+          distribution: "temurin"
+          cache: "maven"
           # writes a settings.xml whose 'central' server reads these environment variables
           server-id: central
           server-username: CENTRAL_USERNAME
@@ -83,7 +83,7 @@ jobs:
         if: steps.version.outputs.skip == 'false'
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: ./mvnw -B -ntp -e clean verify -Prun-its,flatten -Drevision="${VERSION}"
+        run: ./mvnw -B -ntp -e clean verify -Prun-its -Drevision="${VERSION}"
 
       # Signs the artifacts and uploads them to the Central Portal. DEPLOY_SERVER=central activates
       # the deploy and deploy-central profiles; tests already ran in the previous step, which had
@@ -97,7 +97,7 @@ jobs:
           CENTRAL_PASSWORD: ${{ secrets.DEPLOY_CENTRAL_TOKEN }}
           MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-        run: ./mvnw -B -ntp -e deploy -Pflatten -DskipTests -Dinvoker.skip=true -Drevision="${VERSION}"
+        run: ./mvnw -B -ntp -e deploy -DskipTests -Dinvoker.skip=true -Drevision="${VERSION}"
 
       # Tagged only after a successful deploy, so a tag always means the release reached Central.
       - name: Tag release

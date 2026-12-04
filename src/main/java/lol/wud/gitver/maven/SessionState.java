@@ -1,26 +1,24 @@
 package lol.wud.gitver.maven;
 
+import java.io.File;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
+import lol.wud.gitver.util.VersionFormatter;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.model.Model;
 
-/**
- * What the extension knows about one maven session: the session, the versioning context resolved
- * when the first project is read, and the models versioned so far.
- *
- * <p>A new instance is started with every session, so nothing carries over between the builds of a
- * long-lived maven process such as mvnd or an IDE.
- */
+@Slf4j
 class SessionState {
 
     @Getter
     private final GitverSession session;
 
     private boolean contextResolved;
+
+    @Getter
     private Optional<GitverContext> context = Optional.empty();
 
     @Getter
@@ -30,15 +28,26 @@ class SessionState {
         this.session = session;
     }
 
-    /**
-     * @param resolver resolves the context on the first call of the session
-     * @return the context, or empty when versioning is disabled or not applicable
-     */
-    public synchronized Optional<GitverContext> context(Supplier<Optional<GitverContext>> resolver) {
+    public synchronized Optional<GitverContext> context(Model projectModel) {
         if (!contextResolved) {
-            context = resolver.get();
+            context = createContext(projectModel);
+            context.map(GitverContext::gitSituation)
+                    .map(VersionFormatter::new)
+                    .flatMap(VersionFormatter::formatVersion)
+                    .ifPresent(session::setDefaultRevision);
             contextResolved = true;
         }
         return context;
+    }
+
+    private Optional<GitverContext> createContext(Model projectModel) {
+        log.info("");
+        log.info(MavenUtil.extension(MavenUtil.gitverCoords()));
+        File pomFile = projectModel.getPomFile();
+        if (!pomFile.isFile()) {
+            log.debug("skipping - missing pom file: {}", pomFile);
+            return Optional.empty();
+        }
+        return new GitverContextFactory(session).create(projectModel);
     }
 }

@@ -1,143 +1,138 @@
 package lol.wud.gitver.maven;
 
+import static lol.wud.gitver.maven.Constants.REVISION;
+import static lol.wud.gitver.maven.Constants.REVISION_PLACEHOLDER;
 import static lol.wud.gitver.maven.MavenUtil.getBuild;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import lol.wud.gitver.git.GitSituation;
-import lol.wud.gitver.util.StringUtil;
-import lol.wud.gitver.util.VersionFormatter;
-import lol.wud.gitver.util.VersionUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.model.BuildBase;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.ModelBase;
+import org.apache.maven.model.Parent;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginContainer;
 import org.apache.maven.model.ReportPlugin;
+import org.apache.maven.model.Reporting;
+import org.jspecify.annotations.Nullable;
 
-/**
- * Applies calculated versions and git properties to the in-memory maven {@link Model}. Versions are
- * computed by the {@link VersionFormatter}; nothing here touches the file system.
- */
 @Slf4j
 final class ModelUpdater {
 
-    private final VersionFormatter formatter;
-    private final RelatedProjects related;
-    private final GitSituation gitSituation;
     private final GitverSession session;
 
-    ModelUpdater(
-            VersionFormatter formatter, RelatedProjects related, GitSituation gitSituation, GitverSession session) {
-        this.formatter = formatter;
-        this.related = related;
-        this.gitSituation = gitSituation;
+    ModelUpdater(GitverSession session) {
         this.session = session;
     }
 
-    /** Rewrites versions and adds git properties to the in-memory model. */
+    static boolean usesRevision(Model projectModel) {
+        Optional<String> parentVersion =
+                Optional.ofNullable(projectModel.getParent()).map(Parent::getVersion);
+        return REVISION_PLACEHOLDER.equals(projectModel.getVersion())
+                || parentVersion.filter(REVISION_PLACEHOLDER::equals).isPresent();
+    }
+
     void update(Model projectModel) {
-        Coords coords = session.resolveRevision(projectModel);
-        log.info("Updating version {} -> {}", coords, formatter.formatVersion(coords.getVersion()));
-
-        updateParentVersion(projectModel);
-        setFormattedVer(projectModel::setVersion, coords);
-        updateDependencyVersions(projectModel);
-        updatePluginVersions(projectModel);
-        addGitProperties(projectModel);
-        updateProfiles(projectModel);
-    }
-
-    private void addGitProperties(Model projectModel) {
-        Properties properties = projectModel.getProperties();
-        String commit = gitSituation.getRev();
-        // ZonedDateTime commitTime = gitSituation.getTimestamp();
-        String refName = gitSituation.getRefName();
-        properties.putIfAbsent(
-                "git.worktree", gitSituation.getRootDirectory().getAbsolutePath());
-        properties.putIfAbsent("git.commit", commit);
-        properties.putIfAbsent("git.commit.short", commit.substring(0, 7));
-        // properties.putIfAbsent("git.commit.timestamp", String.valueOf(commitTime.toEpochSecond()));
-        // properties.putIfAbsent("git.commit.timestamp.datetime", VersionUtil.isoTimestamp(commitTime));
-        properties.putIfAbsent("git.ref", refName);
-        properties.putIfAbsent("git.ref.slug", VersionUtil.slugify(refName));
-    }
-
-    private void updateProfiles(Model model) {
-        model.getProfiles().forEach(profile -> {
-            updateDependencyVersions(profile);
-            updatePluginVersions(profile);
-        });
-    }
-
-    private void updateParentVersion(Model projectModel) {
-        if (projectModel.getParent() != null) {
-            setFormattedVer(projectModel.getParent()::setVersion, Coords.of(projectModel.getParent()));
-        }
-    }
-
-    private void updateDependencyVersions(ModelBase model) {
-        updateVersions("dependencies", model, model.getDependencies());
-        Optional.ofNullable(model.getDependencyManagement())
-                .ifPresent(dependencyManagement ->
-                        updateVersions("dependency management", model, dependencyManagement.getDependencies()));
-    }
-
-    private void updatePluginVersions(ModelBase model) {
-        Optional<BuildBase> build = Optional.ofNullable(getBuild(model));
-        build.map(BuildBase::getPlugins).ifPresent(list -> updatePlugins("plugins", model, list));
-        build.map(BuildBase::getPluginManagement)
-                .map(PluginContainer::getPlugins)
-                .ifPresent(list -> updatePlugins("plugin management", model, list));
-        Optional.ofNullable(model.getReporting())
-                .ifPresent(reporting -> updateVersions(
-                        "reporting plugins", model, reporting.getPlugins(), Coords::of, ReportPlugin::setVersion));
-    }
-
-    private void updatePlugins(String section, ModelBase model, List<Plugin> plugins) {
-        updateVersions(section, model, plugins, Coords::of, Plugin::setVersion);
-        List<Dependency> dependencies = plugins.stream()
-                .flatMap(plugin -> plugin.getDependencies().stream())
-                .toList();
-        updateVersions(section + " dependencies", model, dependencies);
-    }
-
-    private void updateVersions(String section, ModelBase model, List<Dependency> dependencies) {
-        updateVersions(section, model, dependencies, Coords::of, Dependency::setVersion);
-    }
-
-    /** Sets the formatted version of each element that belongs to a related project. */
-    private <T> void updateVersions(
-            String section,
-            ModelBase model,
-            List<T> elements,
-            Function<T, Coords> coordsOf,
-            BiConsumer<T, String> versionSetter) {
-        List<T> els = elements.stream()
-                .filter(it -> related.contains(coordsOf.apply(it)))
-                .toList();
-        if (els.isEmpty()) {
+        if (!usesRevision(projectModel)) {
             return;
         }
-        if (log.isDebugEnabled()) {
-            log.debug(MavenUtil.section(section, model));
-        }
-        els.forEach(el -> setFormattedVer(v -> versionSetter.accept(el, v), coordsOf.apply(el)));
+
+        String resolvedRevision = session.resolveRevision(projectModel).orElseThrow();
+
+        Coords propertyCoords = Coords.of(projectModel).sansVersion();
+        log.info("Updating version {} -> {}", propertyCoords.sansVersion(), resolvedRevision);
+        session.setDefaultRevision(resolvedRevision);
+
+        Impl impl = new Impl(resolvedRevision);
+        impl.update(projectModel);
     }
 
-    private void setFormattedVer(Consumer<String> setter, Coords coords) {
-        String version = coords.getVersion();
-        if (StringUtil.isNotBlank(version)) {
-            String resolved = session.resolveRevision(version);
-            String gitVersion = formatter.formatVersion(resolved);
-            log.debug("{}: set version to {}", coords.getProjectId(), gitVersion);
-            setter.accept(gitVersion);
+    private record Impl(String resolvedRevision) {
+
+        public void update(Model model) {
+            Optional.ofNullable(model.getParent()).ifPresent(p -> setVal(p.getVersion(), p::setVersion));
+            Optional.ofNullable(model.getVersion()).ifPresent(v -> setVal(v, model::setVersion));
+            Properties properties = model.getProperties();
+            properties.remove(REVISION);
+            updateProperties(properties);
+            updateDependencies(model);
+            updatePlugins(model);
+            updateProfiles(model);
+        }
+
+        private void updateProperties(Properties properties) {
+            properties.replaceAll((key, val) -> (val instanceof String s) ? resolve(s) : val);
+        }
+
+        private void updateProfiles(Model projectModel) {
+            projectModel.getProfiles().forEach(profile -> {
+                updateProperties(profile.getProperties());
+                updateDependencies(profile);
+                updatePlugins(profile);
+            });
+        }
+
+        private void updatePlugins(ModelBase model) {
+            Optional<BuildBase> build = Optional.ofNullable(getBuild(model));
+            build.map(BuildBase::getPlugins).ifPresent(list -> updatePlugins("plugins", model, list));
+            build.map(BuildBase::getPluginManagement)
+                    .map(PluginContainer::getPlugins)
+                    .ifPresent(list -> updatePlugins("plugin management", model, list));
+            Optional.ofNullable(model.getReporting())
+                    .map(Reporting::getPlugins)
+                    .ifPresent(plugins ->
+                            update("reporting plugins", model, plugins, Coords::of, ReportPlugin::setVersion));
+        }
+
+        private void updatePlugins(String section, ModelBase model, List<Plugin> plugins) {
+            update(section, model, plugins, Coords::of, Plugin::setVersion);
+            List<Dependency> dependencies = plugins.stream()
+                    .flatMap(plugin -> plugin.getDependencies().stream())
+                    .toList();
+            updateDependencies(section + " dependencies", model, dependencies);
+        }
+
+        private void updateDependencies(ModelBase model) {
+            updateDependencies("dependencies", model, model.getDependencies());
+            Optional.ofNullable(model.getDependencyManagement())
+                    .ifPresent(dm -> updateDependencies("dependency management", model, dm.getDependencies()));
+        }
+
+        private void updateDependencies(String section, ModelBase model, List<Dependency> dependencies) {
+            update(section, model, dependencies, Coords::of, Dependency::setVersion);
+        }
+
+        private <T> void update(
+                String section,
+                ModelBase model,
+                List<T> elements,
+                Function<T, Coords> coordsOf,
+                BiConsumer<T, String> setter) {
+            if (elements.isEmpty()) {
+                return;
+            }
+            if (log.isDebugEnabled()) {
+                log.debug(MavenUtil.section(section, model));
+            }
+            elements.forEach(el -> setVal(coordsOf.apply(el).version(), v -> setter.accept(el, v)));
+        }
+
+        private void setVal(@Nullable String value, Consumer<String> setter) {
+            String resolved = resolve(value);
+            if (!Objects.equals(value, resolved)) {
+                setter.accept(resolved);
+            }
+        }
+
+        private @Nullable String resolve(@Nullable String value) {
+            return value == null ? null : value.replace(REVISION_PLACEHOLDER, resolvedRevision);
         }
     }
 }

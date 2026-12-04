@@ -10,14 +10,13 @@ class CoordsTest {
 
     @Test
     void versionComparison() {
-        Coords gav1 =
-                Coords.builder().setGroupId("group").setArtifactId("artifact").build();
-        Coords gav2 = gav1.toBuilder().setVersion("1.0").build();
-        Coords gav3 = gav1.toBuilder().setVersion("1.0-SNAPSHOT").build();
+        Coords gav1 = Coords.of("group", "artifact");
+        Coords gav2 = gav1.withVersion("1.0");
+        Coords gav3 = gav1.withVersion("1.0-SNAPSHOT");
         assertThat(gav1.compareTo(gav2)).isEqualTo(-1);
         assertThat(gav1.compareTo(gav3)).isEqualTo(-1);
         assertThat(gav2.compareTo(gav3)).isEqualTo(1);
-        assertThat(gav1.compareTo(gav1.toBuilder().setVersion("").build())).isEqualTo(0);
+        assertThat(gav1.compareTo(gav1.sansVersion())).isEqualTo(0);
     }
 
     @Test
@@ -28,9 +27,9 @@ class CoordsTest {
         model.setVersion("version");
         Coords coords = Coords.of(model);
         assertThat(coords).isNotNull();
-        assertThat(coords.getGroupId()).isEqualTo("group");
-        assertThat(coords.getArtifactId()).isEqualTo("artifact");
-        assertThat(coords.getVersion()).isEqualTo("version");
+        assertThat(coords.groupId()).isEqualTo("group");
+        assertThat(coords.artifactId()).isEqualTo("artifact");
+        assertThat(coords.version()).isEqualTo("version");
     }
 
     @Test
@@ -46,9 +45,9 @@ class CoordsTest {
         model.setParent(parent);
         Coords coords = Coords.of(model);
         assertThat(coords).isNotNull();
-        assertThat(coords.getGroupId()).isEqualTo("group");
-        assertThat(coords.getArtifactId()).isEqualTo("artifact");
-        assertThat(coords.getVersion()).isEqualTo("version");
+        assertThat(coords.groupId()).isEqualTo("group");
+        assertThat(coords.artifactId()).isEqualTo("artifact");
+        assertThat(coords.version()).isEqualTo("version");
     }
 
     @Test
@@ -62,17 +61,16 @@ class CoordsTest {
         model.setArtifactId("artifact");
         Coords coords = Coords.of(model);
         assertThat(coords).isNotNull();
-        assertThat(coords.getGroupId()).isEqualTo("parentGroup");
-        assertThat(coords.getArtifactId()).isEqualTo("artifact");
-        assertThat(coords.getVersion()).isEqualTo("parentVersion");
+        assertThat(coords.groupId()).isEqualTo("parentGroup");
+        assertThat(coords.artifactId()).isEqualTo("artifact");
+        assertThat(coords.version()).isEqualTo("parentVersion");
     }
 
     @Test
     void toStringTest() {
-        Coords coords1 =
-                Coords.builder().setGroupId("group").setArtifactId("artifact").build();
+        Coords coords1 = Coords.of("group", "artifact");
         assertThat(coords1).asString().isEqualTo("group:artifact");
-        Coords coords2 = coords1.toBuilder().setVersion("version").build();
+        Coords coords2 = coords1.withVersion("version");
         assertThat(coords2).asString().isEqualTo("group:artifact:version");
     }
 }

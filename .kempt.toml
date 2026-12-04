@@ -1,0 +1,27 @@
+# kempt configuration: https://github.com/ZacSweers/kempt
+# Run `kempt --help` to see all options.
+
+[gjf]
+#version = "2.0.0"   # https://mvnrepository.com/artifact/com.google.googlejavaformat/google-java-format
+version = "2.103.1"  #
+#style = "google"    # google | aosp
+native = "always"    # auto | always | never
+
+[paths]
+# Global excludes applied before any tool's own filter.
+# defaults: exclude = ["**/build/**", "**/target/**"]
+# extending example: exclude = { extend = ["**/generated/**"] }
+
+[gjf.paths]
+# defaults: include = ["**/*.java"], exclude = []
+
+[whitespace.paths]
+# defaults: include = ["**/*.kt", "**/*.kts", "**/*.java", "**/*.rs"], exclude = []
+include = { extend = ["**/*.md", "**/.gitignore"] }
+
+[whitespace]
+strip-trailing = true   # strip trailing space/tab/CR from every line
+final-newline = true    # ensure files end with one trailing newline
+
+[hook]
+mode = "format"     # format | check

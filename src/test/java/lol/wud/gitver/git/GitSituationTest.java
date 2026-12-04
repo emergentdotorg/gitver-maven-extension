@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import lol.wud.gitver.TestGit;
+import lol.wud.gitver.maven.GitverSession;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.jspecify.annotations.Nullable;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class GitSituationFactoryTest {
+class GitSituationTest {
 
     @TempDir
     Path tempDir;
@@ -35,23 +36,23 @@ class GitSituationFactoryTest {
     @Test
     void create_fromRepository() throws Exception {
         GitSituation situation = create(Map.of(), Map.of());
-        assertThat(situation.getRootDirectory().toPath().toRealPath()).isEqualTo(tempDir.toRealPath());
-        assertThat(situation.getDescription().tag()).isEqualTo("root");
+        assertThat(situation.root().toRealPath()).isEqualTo(tempDir.toRealPath());
+        assertThat(situation.tag()).isEqualTo("root");
     }
 
     @Test
     void create_tagOverride() {
         GitSituation situation = create(Map.of(), Map.of("GIT_TAG", "v3.1.4"));
-        assertThat(situation.getDescription().tag()).isEqualTo("v3.1.4");
-        assertThat(situation.getDescription().distance()).isZero();
+        assertThat(situation.tag()).isEqualTo("v3.1.4");
+        assertThat(situation.distance()).isZero();
     }
 
     @Test
     void create_countsCommitsWithoutTag() throws Exception {
         TestGit.open(tempDir).commit("two");
         GitSituation situation = create(Map.of(), Map.of());
-        assertThat(situation.getDescription().tag()).isEqualTo("root");
-        assertThat(situation.getDescription().distance()).isEqualTo(2);
+        assertThat(situation.tag()).isEqualTo("root");
+        assertThat(situation.distance()).isEqualTo(2);
     }
 
     @Test
@@ -62,8 +63,8 @@ class GitSituationFactoryTest {
         git.commit("two");
         GitSituation situation = requireNonNull(
                 create(Map.of(), Map.of(), tempDir.resolve("dashes/pom.xml").toFile()));
-        assertThat(situation.getDescription().tag()).isEqualTo("release-1.2.3-rc-1");
-        assertThat(situation.getDescription().distance()).isEqualTo(1);
+        assertThat(situation.tag()).isEqualTo("release-1.2.3-rc-1");
+        assertThat(situation.distance()).isEqualTo(1);
     }
 
     @Test
@@ -72,25 +73,34 @@ class GitSituationFactoryTest {
         TestGit.init(empty);
         GitSituation situation = requireNonNull(
                 create(Map.of(), Map.of(), empty.resolve("pom.xml").toFile()));
-        assertThat(situation.getDescription().tag()).isEqualTo("root");
-        assertThat(situation.getDescription().distance()).isZero();
+        assertThat(situation.tag()).isEqualTo("root");
+        assertThat(situation.distance()).isZero();
     }
 
     @Test
     void create_missingDirectory() {
-        assertThat(create(Map.of(), Map.of(), tempDir.resolve("nope/pom.xml").toFile()))
-                .isNull();
+        GitSituation situation = create(tempDir.resolve("nope/pom.xml"));
+        assertThat(situation).isNotNull();
+        assertThat(situation.tag()).isEqualTo("root");
+        assertThat(situation.distance()).isEqualTo(1);
+    }
+
+    private GitSituation create(Path path) {
+        return requireNonNull(create(Map.of(), Map.of(), path.toFile()));
     }
 
     private GitSituation create(Map<String, String> userProperties, Map<String, String> env) {
-        return requireNonNull(
-                create(userProperties, env, tempDir.resolve("pom.xml").toFile()));
+        return requireNonNull(create(userProperties, env, tempDir.resolve("pom.xml").toFile()));
     }
 
     private static @Nullable GitSituation create(
-            Map<String, String> userProperties, Map<String, String> env, File pomFile) {
+            Map<String, String> userProperties, @Nullable Map<String, String> env, File pomFile) {
         MavenExecutionRequest request = new DefaultMavenExecutionRequest();
         userProperties.forEach(request.getUserProperties()::setProperty);
-        return new GitSituationFactory(env).create(pomFile);
+        GitverSession session = GitverSession.from(request);
+        return GitSituation.factory(session)
+                .withEnvironment(env)
+                .create(pomFile)
+                .orElse(null);
     }
 }

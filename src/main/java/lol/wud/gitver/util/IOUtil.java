@@ -13,7 +13,9 @@ public class IOUtil {
 
     public static Path canonicalPath(Path path) {
         try {
-            return Files.isRegularFile(path) ? path.toRealPath() : path.toAbsolutePath();
+            return Files.exists(path)
+                    ? path.toRealPath()
+                    : path.toAbsolutePath().normalize();
         } catch (IOException e) {
             throw new GitverException("Failed to resolve " + path, e);
         }

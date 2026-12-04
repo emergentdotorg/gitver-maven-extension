@@ -1,19 +1,14 @@
 package lol.wud.gitver.maven;
 
 import java.io.File;
+import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Optional;
 import lol.wud.gitver.git.GitSituation;
-import lol.wud.gitver.git.GitSituationFactory;
-import lol.wud.gitver.util.GitverException;
-import lol.wud.gitver.util.VersionFormatter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.model.Model;
 import org.apache.maven.shared.utils.logging.MessageUtils;
 
-/**
- * Wires the collaborators together: gathers the git situation, picks the
- * matching ref and prepares the version formatter. Returns empty when versioning is not applicable.
- */
 @Slf4j
 final class GitverContextFactory {
 
@@ -24,36 +19,32 @@ final class GitverContextFactory {
     }
 
     @SuppressWarnings("deprecation")
-    Optional<GitverContext> create(Model projectModel, File pomFile) {
+    Optional<GitverContext> create(Model projectModel) {
+        File pomFile = projectModel.getPomFile();
         log.debug("pom file: {}", pomFile);
-        File mvnDirectory = findMvnDirectory(pomFile);
+        Path mvnDirectory = MavenUtil.findMvnDirectory(pomFile);
         log.debug(".mvn directory: {}", mvnDirectory);
+        Path mvnRoot = Objects.requireNonNull(mvnDirectory.getParent());
 
         if (isDisabled()) {
             return Optional.empty();
         }
 
-        session.resolveRevision(projectModel);
-
-        GitSituation gitSituation = new GitSituationFactory().create(pomFile);
-        if (gitSituation == null) {
+        Optional<GitSituation> gitSituation = GitSituation.factory(session).create(pomFile);
+        if (gitSituation.isEmpty()) {
             log.warn("skip - project is not part of a git repository");
             return Optional.empty();
         }
-        logSituation(gitSituation);
-
-        VersionFormatter formatter = new VersionFormatter(gitSituation);
-
-        RelatedProjects relatedProjects =
-                RelatedProjects.create(projectModel, mvnDirectory, gitSituation.getRootDirectory());
+        GitSituation situation = gitSituation.get();
+        logSituation(situation);
+        RelatedProjects related = RelatedProjects.create(situation.root(), mvnRoot, projectModel);
         if (log.isDebugEnabled()) {
             log.debug(MessageUtils.buffer().strong("related projects:").build());
-            relatedProjects.coords().forEach(gav -> log.debug("  {}", gav));
+            related.coords().forEach(gav -> log.debug("  {}", gav));
         }
 
         log.info("");
-        ModelUpdater modelUpdater = new ModelUpdater(formatter, relatedProjects, gitSituation, session);
-        return Optional.of(new GitverContext(relatedProjects, modelUpdater));
+        return Optional.of(GitverContext.from(situation, related, session));
     }
 
     private boolean isDisabled() {
@@ -64,28 +55,12 @@ final class GitverContextFactory {
         return disabled;
     }
 
-    private static File findMvnDirectory(File pomFile) {
-        File searchDirectory = pomFile.getParentFile();
-        while (searchDirectory != null) {
-            File mvnDir = new File(searchDirectory, ".mvn");
-            if (mvnDir.exists()) {
-                return mvnDir;
-            }
-            searchDirectory = searchDirectory.getParentFile();
-        }
-
-        throw new GitverException("Can not find .mvn directory in hierarchy of " + pomFile);
-    }
-
     private static void logSituation(GitSituation gitSituation) {
         if (log.isDebugEnabled()) {
             log.debug("git situation:");
-            log.debug("  root directory: {}", gitSituation.getRootDirectory());
-            // log.debug("  head commit: {}", gitSituation.getRev());
-            // log.debug("  head commit timestamp: {}", gitSituation.getTimestamp());
-            // log.debug("  head branch: {}", gitSituation.getBranch());
-            // log.debug("  head tags: {}", gitSituation.getTags());
-            log.debug("  head description: {}", gitSituation.getDescription());
+            log.debug("  root: {}", gitSituation.root());
+            log.debug("  clean: {}", gitSituation.clean());
+            log.debug("  description: {}", gitSituation.description());
         }
     }
 }

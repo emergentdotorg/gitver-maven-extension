@@ -1,7 +1,6 @@
 import java.time.Instant
 
-String originalVer = "0.0.1-SNAPSHOT"
-String expectedVer = originalVer
+String expectedVer = "0.0.1-SNAPSHOT"
 
 def baseDir = new File("$basedir")
 def repoDir = new File("$localRepositoryPath")
@@ -15,7 +14,7 @@ def buildLogFile = new File(baseDir, "build.log")
 assert buildLogFile.isFile()
 def buildLog = buildLogFile.readLines()
 
-//def foundLines = buildLog.findAll { it =~ /$groupId:main:$originalVer -> $expectedVer/ }
+//def foundLines = buildLog.findAll { it =~ /$groupId:main -> $expectedVer/ }
 //assert 1 == foundLines.size()
 
 // And check that the produced artifact was installed with the good version

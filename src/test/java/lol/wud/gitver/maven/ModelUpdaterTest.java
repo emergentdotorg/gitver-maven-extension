@@ -1,124 +1,130 @@
 package lol.wud.gitver.maven;
 
-import static lol.wud.gitver.TestGit.MASTER;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
-import lol.wud.gitver.TestGit;
-import lol.wud.gitver.git.GitSituation;
-import lol.wud.gitver.git.GitSituationFactory;
-import lol.wud.gitver.util.VersionFormatter;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Model;
+import org.apache.maven.model.Parent;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginManagement;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
+import org.apache.maven.model.Profile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ModelUpdaterTest {
 
     private static final String GROUP = "test.group";
+    private static final String REVISION = "${revision}";
+    private static final String RESOLVED = "2.0.0";
 
     @TempDir
     Path tempDir;
 
-    private String head;
-    private GitSituation situation;
-
-    @BeforeEach
-    void setUp() throws Exception {
-        Path relatedDir = Files.createDirectories(tempDir.resolve("related"));
-        Files.writeString(relatedDir.resolve(Constants.POM_XML), """
-            <project>
-              <modelVersion>4.0.0</modelVersion>
-              <groupId>%s</groupId>
-              <artifactId>related</artifactId>
-              <version>1.0.0</version>
-            </project>\
-            """.formatted(GROUP));
-        TestGit git = TestGit.init(tempDir);
-        git.addAll();
-        head = git.commit("init");
-        git.tag("v2.0.0");
-        situation = java.util.Objects.requireNonNull(
-                new GitSituationFactory().create(tempDir.resolve("pom.xml").toFile()));
-    }
-
     @Test
-    void updatesProjectAndRelatedDependencyVersions() throws Exception {
-        Model model = model();
-        model.addDependency(dependency("related"));
-        model.addDependency(dependency("unrelated"));
+    void updatesProjectVersionAndRevisionReferences() {
+        Model model = model(REVISION);
+        model.addDependency(dependency("related", REVISION));
+        model.addDependency(dependency("pinned", "1.0"));
+        model.addProperty("other.version", REVISION + "-extra");
 
         updater().update(model);
 
-        assertThat(model.getVersion()).isEqualTo("2.0.0");
-        assertThat(model.getDependencies()).extracting(Dependency::getVersion).containsExactly("2.0.0", "1.0.0");
+        assertThat(model.getVersion()).isEqualTo(RESOLVED);
+        assertThat(model.getDependencies()).extracting(Dependency::getVersion).containsExactly(RESOLVED, "1.0");
+        assertThat(model.getProperties()).containsEntry("other.version", RESOLVED + "-extra");
+        assertThat(model.getProperties()).doesNotContainKey("revision");
     }
 
     @Test
-    void updatesEachPluginDependencyOnce() throws Exception {
-        Plugin plugin = plugin(dependency("related"));
-        Plugin managedPlugin = plugin(dependency("related"));
+    void updatesParentVersionWhenOnlyParentUsesRevision() {
+        Model model = model("4.5.6");
+        model.setParent(parent(REVISION));
+
+        assertThat(ModelUpdater.usesRevision(model)).isTrue();
+        updater().update(model);
+
+        assertThat(model.getParent().getVersion()).isEqualTo(RESOLVED);
+        assertThat(model.getVersion()).isEqualTo("4.5.6");
+    }
+
+    @Test
+    void leavesModelWithoutRevisionUnchanged() {
+        Model model = model("4.5.6");
+        model.setParent(parent("1.0"));
+        model.addDependency(dependency("related", REVISION));
+
+        assertThat(ModelUpdater.usesRevision(model)).isFalse();
+        updater().update(model);
+
+        assertThat(model.getParent().getVersion()).isEqualTo("1.0");
+        assertThat(model.getDependencies().get(0).getVersion()).isEqualTo(REVISION);
+    }
+
+    @Test
+    void updatesEachPluginDependencyOnce() {
+        Plugin plugin = plugin(dependency("related", REVISION));
+        Plugin managedPlugin = plugin(dependency("related", REVISION));
         PluginManagement pluginManagement = new PluginManagement();
         pluginManagement.addPlugin(managedPlugin);
         Build build = new Build();
         build.addPlugin(plugin);
         build.setPluginManagement(pluginManagement);
-        Model model = model();
+        Model model = model(REVISION);
         model.setBuild(build);
 
         updater().update(model);
 
-        assertThat(plugin.getDependencies().get(0).getVersion()).isEqualTo("2.0.0");
-        assertThat(managedPlugin.getDependencies().get(0).getVersion()).isEqualTo("2.0.0");
+        assertThat(plugin.getDependencies().get(0).getVersion()).isEqualTo(RESOLVED);
+        assertThat(managedPlugin.getDependencies().get(0).getVersion()).isEqualTo(RESOLVED);
     }
 
-    @Disabled
     @Test
-    void addsGitPropertiesWithoutOverwriting() throws Exception {
-        Model model = model();
-        model.addProperty("git.ref", "mine");
+    void updatesProfiles() {
+        Profile profile = new Profile();
+        profile.addProperty("profile.version", REVISION);
+        profile.addDependency(dependency("related", REVISION));
+        Model model = model(REVISION);
+        model.addProfile(profile);
 
         updater().update(model);
 
-        assertThat(model.getProperties())
-                .containsEntry("git.commit", head)
-                .containsEntry("git.commit.short", head.substring(0, 7))
-                .containsEntry("git.ref", "mine")
-                .containsEntry("git.ref.slug", MASTER)
-                .containsEntry("git.worktree", tempDir.toFile().getAbsolutePath());
+        assertThat(profile.getProperties()).containsEntry("profile.version", RESOLVED);
+        assertThat(profile.getDependencies().get(0).getVersion()).isEqualTo(RESOLVED);
     }
 
-    private ModelUpdater updater() throws Exception {
-        GitverSession session = new GitverSession(Instant.now(), new DefaultMavenExecutionRequest());
-        RelatedProjects related =
-                RelatedProjects.create(model(), new File(tempDir.toFile(), ".mvn"), situation.getRootDirectory());
-        return new ModelUpdater(new VersionFormatter(situation), related, situation, session);
+    private static ModelUpdater updater() {
+        GitverSession session = GitverSession.from(new DefaultMavenExecutionRequest());
+        session.getUserProperties().setProperty(Constants.REVISION, RESOLVED);
+        return new ModelUpdater(session);
     }
 
-    private Model model() {
+    private Model model(String version) {
         Model model = new Model();
         model.setGroupId(GROUP);
         model.setArtifactId("project");
-        model.setVersion("1.0.0");
-        model.addModule("related");
+        model.setVersion(version);
+        model.addProperty(Constants.REVISION, "0.0.1-SNAPSHOT");
         model.setPomFile(new File(tempDir.toFile(), Constants.POM_XML));
         return model;
     }
 
-    private static Dependency dependency(String artifactId) {
+    private static Parent parent(String version) {
+        Parent parent = new Parent();
+        parent.setGroupId(GROUP);
+        parent.setArtifactId("parent");
+        parent.setVersion(version);
+        return parent;
+    }
+
+    private static Dependency dependency(String artifactId, String version) {
         Dependency dependency = new Dependency();
         dependency.setGroupId(GROUP);
         dependency.setArtifactId(artifactId);
-        dependency.setVersion("1.0.0");
+        dependency.setVersion(version);
         return dependency;
     }
 

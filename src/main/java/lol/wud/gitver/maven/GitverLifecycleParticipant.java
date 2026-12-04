@@ -6,7 +6,6 @@ import javax.inject.Singleton;
 import org.apache.maven.AbstractMavenLifecycleParticipant;
 import org.apache.maven.execution.MavenSession;
 
-/** Makes the maven session available to the {@link GitverModelProcessor} for its duration. */
 @Singleton
 @Named("gitver-extension")
 public class GitverLifecycleParticipant extends AbstractMavenLifecycleParticipant {

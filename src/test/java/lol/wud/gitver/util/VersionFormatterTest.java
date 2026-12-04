@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import lol.wud.gitver.TestGit;
-import lol.wud.gitver.git.GitSituationFactory;
+import lol.wud.gitver.git.GitSituation;
+import lol.wud.gitver.maven.GitverSession;
+import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,10 +26,10 @@ class VersionFormatterTest {
     }
 
     @Test
-    void keepsProjectVersionWithoutTag() throws Exception {
+    void noVersionWithoutTag() throws Exception {
         commit("init");
 
-        assertThat(format("0.0.1-SNAPSHOT")).isEqualTo("0.0.1-SNAPSHOT");
+        assertThat(format()).isEmpty();
     }
 
     @Test
@@ -34,7 +37,7 @@ class VersionFormatterTest {
         commit("init");
         tag("v1.2.3");
 
-        assertThat(format("0.0.1-SNAPSHOT")).isEqualTo("1.2.3");
+        assertThat(format()).contains("1.2.3");
     }
 
     @Test
@@ -42,7 +45,7 @@ class VersionFormatterTest {
         commit("init");
         tag("v1.2-rc1");
 
-        assertThat(format("0.0.1-SNAPSHOT")).isEqualTo("1.2.0");
+        assertThat(format()).contains("1.2.0");
     }
 
     @Test
@@ -51,7 +54,7 @@ class VersionFormatterTest {
         tag("v1.2.3");
         commit("two");
 
-        assertThat(format("0.0.1-SNAPSHOT")).isEqualTo("1.2.4-SNAPSHOT");
+        assertThat(format()).contains("1.2.4-SNAPSHOT");
     }
 
     @Test
@@ -59,14 +62,26 @@ class VersionFormatterTest {
         commit("one");
         tag("v1.2.3");
         Files.writeString(tempDir.resolve("untracked.txt"), "x");
-
-        assertThat(format("0.0.1-SNAPSHOT")).isEqualTo("1.2.4-SNAPSHOT");
+        assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
     }
 
-    private String format(String projectVersion) {
-        var situation = java.util.Objects.requireNonNull(
-                new GitSituationFactory().create(tempDir.resolve("pom.xml").toFile()));
-        return new VersionFormatter(situation).formatVersion(projectVersion);
+    @Test
+    void untrackedGitverPomsAreNotDirty() throws Exception {
+        Files.createDirectories(tempDir.resolve("module"));
+        commit("one");
+        tag("v1.2.3");
+        Files.writeString(tempDir.resolve(".gitver-pom.xml"), "x");
+        Files.writeString(tempDir.resolve("module/.gitver-pom.xml"), "x");
+
+        assertThat(format()).contains("1.2.3");
+    }
+
+    private Optional<String> format() {
+        GitverSession session = GitverSession.from(new DefaultMavenExecutionRequest());
+        GitSituation situation = GitSituation.factory(session)
+                .create(tempDir)
+                .orElseThrow(() -> new IllegalArgumentException("Unable to find git root from: " + tempDir));
+        return new VersionFormatter(situation).formatVersion();
     }
 
     private void commit(String message) throws Exception {
