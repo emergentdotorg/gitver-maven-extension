@@ -22,10 +22,6 @@ public final class StringUtil {
     return StringUtils.repeat(str, repeat);
   }
 
-  public static String nonNullOrEmpty(@Nullable String value) {
-    return nonNullOrElse(value, "");
-  }
-
   public static <T> T nonNullOrElse(@Nullable T value, T defaultValue) {
     return Objects.requireNonNullElse(value, defaultValue);
   }

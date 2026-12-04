@@ -7,8 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -26,7 +24,7 @@ record RelatedProjects(Set<Coords> coords) {
     coords = Collections.unmodifiableSortedSet(new TreeSet<>(coords));
   }
 
-  public static RelatedProjects create(Path mvnRoot, Path gitRoot, Model projectModel) {
+  public static RelatedProjects create(Path gitRoot, Path mvnRoot, Model projectModel) {
     Set<Coords> coords = new HashSet<>();
     collect(coords, canonicalPath(mvnRoot), canonicalPath(gitRoot), projectModel);
     return new RelatedProjects(coords);
@@ -64,29 +62,6 @@ record RelatedProjects(Set<Coords> coords) {
     //  process modules
     getModules(projectModel)
         .forEach(modulePom -> collect(coords, mvnRoot, gitRoot, MavenUtil.readModel(modulePom)));
-  }
-
-  private static final Predicate<Path> relevant =
-      path -> Files.isRegularFile(path) && path.toString().endsWith(".xml");
-
-  @SuppressWarnings("unused")
-  private static void collectx(Map<Path, Model> modelCache, Path rawPath) {
-    Path pomPath = rawPath.toAbsolutePath().normalize();
-    if (relevant.negate().or(modelCache::containsKey).test(pomPath)) {
-      return;
-    }
-
-    Model projectModel = MavenUtil.readModel(pomPath);
-    modelCache.put(pomPath, projectModel);
-
-    Optional<String> parentRelativePath =
-        Optional.ofNullable(projectModel.getParent()).map(Parent::getRelativePath);
-    List<String> moduleRelativePaths = projectModel.getModules();
-
-    Stream.concat(parentRelativePath.stream(), moduleRelativePaths.stream())
-        .map(relPath -> projectModel.getProjectDirectory().toPath().resolve(relPath))
-        .map(resPath -> !Files.isDirectory(resPath) ? resPath : resPath.resolve(Constants.POM_XML))
-        .forEach(pomFilePath -> collectx(modelCache, pomFilePath));
   }
 
   private static boolean isRelated(Path mvnRoot, Path gitRoot, Path pomFile) {

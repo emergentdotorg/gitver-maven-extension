@@ -20,15 +20,15 @@ final class GitverContextFactory {
 
   @SuppressWarnings("deprecation")
   Optional<GitverContext> create(Model projectModel) {
+    if (isDisabled()) {
+      return Optional.empty();
+    }
+
     File pomFile = projectModel.getPomFile();
     log.debug("pom file: {}", pomFile);
     Path mvnDirectory = MavenUtil.findMvnDirectory(pomFile);
     log.debug(".mvn directory: {}", mvnDirectory);
     Path mvnRoot = Objects.requireNonNull(mvnDirectory.getParent());
-
-    if (isDisabled()) {
-      return Optional.empty();
-    }
 
     Optional<GitSituation> gitSituation = GitSituation.factory(session).create(pomFile);
     if (gitSituation.isEmpty()) {
@@ -50,7 +50,7 @@ final class GitverContextFactory {
   private boolean isDisabled() {
     boolean disabled = Boolean.parseBoolean(System.getenv("GITVER_DISABLE"));
     if (disabled) {
-      log.info("skip - versioning is disabled by command option");
+      log.info("skip - versioning is disabled by GITVER_DISABLE");
     }
     return disabled;
   }

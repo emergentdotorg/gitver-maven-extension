@@ -37,10 +37,11 @@ class ExecToolTest {
 
   @Test
   void invoke_reportsTimeout() {
-    assertThatThrownBy(() ->
-            ExecTool.invokeWithResult(tempDir, null, Duration.ofMillis(100), "sleep", "10"))
+    assertThatThrownBy(
+            () -> ExecTool.invokeWithResult(tempDir, null, Duration.ofMillis(100), "sleep", "10"))
         .isInstanceOf(GitverException.class)
-        .hasMessage("`sleep 10` timed out after PT0.1S in %s", tempDir.toAbsolutePath().normalize());
+        .hasMessage(
+            "`sleep 10` timed out after PT0.1S in %s", tempDir.toAbsolutePath().normalize());
   }
 
   @Test
