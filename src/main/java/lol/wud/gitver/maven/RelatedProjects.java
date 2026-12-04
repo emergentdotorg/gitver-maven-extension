@@ -49,7 +49,7 @@ record RelatedProjects(Set<Coords> coords) {
         .ifPresent(model -> collect(coords, mvnRoot, gitRoot, model));
 
     // search for parent project by directory hierarchy
-    pomPath(projectModel)
+    enclosingPomPath(projectModel)
         .filter(isRelated)
         .map(MavenUtil::readModel)
         .filter(model -> {
@@ -84,9 +84,10 @@ record RelatedProjects(Set<Coords> coords) {
         .collect(Collectors.toSet());
   }
 
-  private static Optional<Path> pomPath(Model projectModel) {
-    return Optional.ofNullable(projectModel.getPomFile())
-        .map(file -> file.toPath().toAbsolutePath().normalize());
+  private static Optional<Path> enclosingPomPath(Model projectModel) {
+    return Optional.ofNullable(projectModel.getProjectDirectory())
+        .flatMap(dir -> Optional.ofNullable(dir.toPath().toAbsolutePath().normalize().getParent()))
+        .map(dir -> dir.resolve(Constants.POM_XML));
   }
 
   private static Optional<Path> parentPomPath(Model projectModel) {
