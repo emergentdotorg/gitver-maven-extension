@@ -46,6 +46,11 @@ jobs:
           server-username: CENTRAL_USERNAME
           server-password: CENTRAL_PASSWORD
 
+      - name: Set up Maven
+        uses: stCarolas/setup-maven@v5.1
+        with:
+          maven-version: "3.9.9"
+
       - name: Determine version
         id: version
         env:
@@ -83,7 +88,7 @@ jobs:
         if: steps.version.outputs.skip == 'false'
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: ./mvnw -B -ntp -e clean verify -Prun-its -Drevision="${VERSION}"
+        run: mvn -B -ntp -e clean verify -Prun-its -Drevision="${VERSION}"
 
       # Signs the artifacts and uploads them to the Central Portal. DEPLOY_SERVER=central activates
       # the deploy and deploy-central profiles; tests already ran in the previous step, which had
@@ -97,7 +102,7 @@ jobs:
           CENTRAL_PASSWORD: ${{ secrets.DEPLOY_CENTRAL_TOKEN }}
           MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-        run: ./mvnw -B -ntp -e deploy -DskipTests -Dinvoker.skip=true -Drevision="${VERSION}"
+        run: mvn -B -ntp -e deploy -DskipTests -Dinvoker.skip=true -Drevision="${VERSION}"
 
       # Tagged only after a successful deploy, so a tag always means the release reached Central.
       - name: Tag release
