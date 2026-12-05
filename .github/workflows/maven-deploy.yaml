@@ -1,15 +1,12 @@
 name: Maven Deploy
 
-# Releases every push to main: picks the next version, tests it, deploys it to Maven Central and
-# tags the commit. Run it manually to release a specific version instead of the next patch.
+# Releases when invoked: picks the next version, tests it, deploys it to Maven Central and tags the commit. Run it
+# manually to release a specific version instead of the next patch.
 #
 # Secrets: DEPLOY_CENTRAL_ACTOR and DEPLOY_CENTRAL_TOKEN (Central Portal user token),
 # MAVEN_GPG_KEY (ASCII-armored private key) and MAVEN_GPG_PASSPHRASE.
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       version:
@@ -27,11 +24,13 @@ permissions:
 
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.ref }}
           # tags and history are needed to determine the version
           fetch-depth: 0
 
