@@ -1,13 +1,13 @@
 package lol.wud.gitver.git;
 
 interface SimpleDescription {
-    String commit();
+  String commit();
 
-    String shortCommit();
+  String shortCommit();
 
-    String tag();
+  String tag();
 
-    int distance();
+  int distance();
 
-    boolean untagged();
+  boolean untagged();
 }

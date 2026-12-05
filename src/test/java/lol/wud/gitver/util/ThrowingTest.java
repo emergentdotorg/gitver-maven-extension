@@ -8,27 +8,29 @@ import org.junit.jupiter.api.Test;
 
 class ThrowingTest {
 
-    @Test
-    void get_returnsValue() {
-        assertThat(Throwing.uncheck(() -> "value")).isEqualTo("value");
-    }
+  @Test
+  void get_returnsValue() {
+    assertThat(Throwing.uncheck(() -> "value")).isEqualTo("value");
+  }
 
-    @Test
-    void get_wrapsCheckedException() {
-        IOException cause = new IOException("boom");
-        assertThatThrownBy(() -> Throwing.uncheck(() -> {
-                    throw cause;
-                }))
-                .isInstanceOf(GitverException.class)
-                .hasCause(cause);
-    }
+  @Test
+  void get_wrapsCheckedException() {
+    IOException cause = new IOException("boom");
+    assertThatThrownBy(() ->
+            Throwing.uncheck(() -> {
+              throw cause;
+            }))
+        .isInstanceOf(GitverException.class)
+        .hasCause(cause);
+  }
 
-    @Test
-    void get_passesUncheckedExceptionThrough() {
-        IllegalStateException cause = new IllegalStateException("boom");
-        assertThatThrownBy(() -> Throwing.uncheck(() -> {
-                    throw cause;
-                }))
-                .isSameAs(cause);
-    }
+  @Test
+  void get_passesUncheckedExceptionThrough() {
+    IllegalStateException cause = new IllegalStateException("boom");
+    assertThatThrownBy(() ->
+            Throwing.uncheck(() -> {
+              throw cause;
+            }))
+        .isSameAs(cause);
+  }
 }

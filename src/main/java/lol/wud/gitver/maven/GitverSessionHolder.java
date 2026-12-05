@@ -9,17 +9,17 @@ import org.jspecify.annotations.Nullable;
 @Named("gitver-session")
 public class GitverSessionHolder {
 
-    private volatile @Nullable SessionState state;
+  private volatile @Nullable SessionState state;
 
-    void start(GitverSession session) {
-        state = new SessionState(session);
-    }
+  void start(GitverSession session) {
+    state = new SessionState(session);
+  }
 
-    void end() {
-        state = null;
-    }
+  void end() {
+    state = null;
+  }
 
-    Optional<SessionState> current() {
-        return Optional.ofNullable(state);
-    }
+  Optional<SessionState> current() {
+    return Optional.ofNullable(state);
+  }
 }

@@ -70,6 +70,7 @@
     <version.jacoco-maven-plugin>0.8.16</version.jacoco-maven-plugin>
     <version.license-maven-plugin>2.9.0</version.license-maven-plugin>
     <version.lombok>1.18.48</version.lombok>
+    <version.lombok-maven-plugin>1.18.20.0</version.lombok-maven-plugin>
     <version.maven-compiler-plugin>3.16.0</version.maven-compiler-plugin>
     <version.maven-dependency-plugin>3.11.0</version.maven-dependency-plugin>
     <version.maven-deploy-plugin>3.2.0</version.maven-deploy-plugin>
@@ -85,7 +86,6 @@
     <version.maven-surefire-plugin>3.6.1</version.maven-surefire-plugin>
     <version.mrm-maven-plugin>2.1.0</version.mrm-maven-plugin>
     <version.nullaway>0.14.3</version.nullaway>
-    <version.palantir-java-format>2.103.0</version.palantir-java-format>
     <version.sisu-maven-plugin>1.1.2</version.sisu-maven-plugin>
     <version.slf4j>1.7.36</version.slf4j>
     <version.spotless-maven-plugin>3.12.0</version.spotless-maven-plugin>
@@ -137,10 +137,24 @@
               <importOrder />
               <removeSemicolons />
             </groovy>
+            <java>
+              <includes>
+                <include>src/main/java/**/*.java</include>
+                <include>src/test/java/**/*.java</include>
+              </includes>
+              <googleJavaFormat>
+                <version>2.0.0</version>
+              </googleJavaFormat>
+              <importOrder />
+              <removeUnusedImports />
+            </java>
             <markdown>
               <includes>
                 <include>**/*.md</include>
               </includes>
+              <excludes>
+                <exclude>target/**</exclude>
+              </excludes>
               <flexmark>
                 <emulationProfile>COMMONMARK</emulationProfile>
                 <formatterOptions>
@@ -213,6 +227,7 @@
               <arg>--should-stop=ifError=FLOW</arg>
               <arg>-Xplugin:ErrorProne
                 -XepDisableWarningsInGeneratedCode
+                -Xep:AssignmentExpression:OFF
                 -Xep:EffectivelyPrivate:OFF
                 -Xep:EmptyCatch:OFF
                 -Xep:MissingSummary:OFF
@@ -432,7 +447,7 @@
         <plugin>
           <groupId>org.projectlombok</groupId>
           <artifactId>lombok-maven-plugin</artifactId>
-          <version>1.18.20.0</version>
+          <version>${version.lombok-maven-plugin}</version>
           <dependencies>
             <dependency>
               <groupId>org.projectlombok</groupId>
@@ -455,6 +470,14 @@
       <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>check</id>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
 
       <plugin>
@@ -664,6 +687,11 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-params</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

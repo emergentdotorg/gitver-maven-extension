@@ -10,16 +10,15 @@ import org.apache.maven.execution.MavenSession;
 @Named("gitver-extension")
 public class GitverLifecycleParticipant extends AbstractMavenLifecycleParticipant {
 
-    @Inject
-    private GitverSessionHolder sessionHolder;
+  @Inject private GitverSessionHolder sessionHolder;
 
-    @Override
-    public void afterSessionStart(MavenSession mavenSession) {
-        sessionHolder.start(GitverSession.from(mavenSession));
-    }
+  @Override
+  public void afterSessionStart(MavenSession mavenSession) {
+    sessionHolder.start(GitverSession.from(mavenSession));
+  }
 
-    @Override
-    public void afterSessionEnd(MavenSession session) {
-        sessionHolder.end();
-    }
+  @Override
+  public void afterSessionEnd(MavenSession session) {
+    sessionHolder.end();
+  }
 }

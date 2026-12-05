@@ -1,7 +1,5 @@
 import java.time.Instant
 
-//String originalVer = "0.0.1-SNAPSHOT"
-String originalVer = ".*"
 String expectedVer = "1.2.3"
 
 def baseDir = new File("$basedir")
@@ -14,31 +12,7 @@ String groupPath = groupId.replace('.', '/')
 
 def buildLogFile = new File(baseDir, "build.log")
 assert buildLogFile.isFile()
-def buildLog = buildLogFile.readLines()
 
-def foundLines = buildLog
-
-// Check the main version was used by the plugin execution
-//foundLines = buildLog.findAll { it =~ /$groupId:main -> $expectedVer/ }
-//assert 1 == foundLines.size()
-
-// Check the child version was used by the plugin execution
-//foundLines = buildLog.findAll { it =~ /$groupId:api -> $expectedVer/ }
-//assert 1 == foundLines.size()
-
-// Check the child with ext parent version was used by the plugin execution
-//foundLines = buildLog.findAll { it =~ /$groupId:logic -> $expectedVer/ }
-//assert 1 == foundLines.size()
-
-// Check the child with ext parent version was used by the plugin execution
-//foundLines = buildLog.findAll { it =~ /$groupId:nested -> $expectedVer/ }
-//assert 1 == foundLines.size()
-
-// Check the child with ext parent version was used by the plugin execution
-//foundLines = buildLog.findAll { it =~ /$groupId:nested-logic -> $expectedVer/ }
-//assert 1 == foundLines.size()
-
-// And check that the produced artifact was installed with the good version
 File repoPom = new File(repoDir, "${groupPath}/main/${expectedVer}/main-${expectedVer}.pom")
 assert repoPom.isFile()
 assert 1 == repoPom.readLines().findAll {it =~ /<version>${expectedVer}<\/version>/}.size()

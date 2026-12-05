@@ -20,93 +20,92 @@ import org.junit.jupiter.api.io.TempDir;
 
 class GitverModelProcessorTest {
 
-    private static final String POM = """
-        <project>
-          <modelVersion>4.0.0</modelVersion>
-          <groupId>test.group</groupId>
-          <artifactId>project</artifactId>
-          <version>${revision}</version>
-          <properties>
-            <revision>0.0.1-SNAPSHOT</revision>
-          </properties>
-        </project>
-        """;
+  private static final String POM =
+      """
+      <project>
+        <modelVersion>4.0.0</modelVersion>
+        <groupId>test.group</groupId>
+        <artifactId>project</artifactId>
+        <version>${revision}</version>
+        <properties>
+          <revision>0.0.1-SNAPSHOT</revision>
+        </properties>
+      </project>
+      """;
 
-    @TempDir
-    Path tempDir;
+  @TempDir Path tempDir;
 
-    private TestGit git;
-    private File pomFile;
-    private final GitverSessionHolder sessionHolder = new GitverSessionHolder();
-    private GitverModelProcessor processor;
+  private TestGit git;
+  private File pomFile;
+  private final GitverSessionHolder sessionHolder = new GitverSessionHolder();
+  private GitverModelProcessor processor;
 
-    @BeforeEach
-    void setUp() throws Exception {
-        pomFile = tempDir.resolve("pom.xml").toFile();
-        Files.writeString(pomFile.toPath(), POM);
-        Files.writeString(tempDir.resolve(".gitignore"), Constants.GITVER_POM_XML + "\n");
-        Files.createDirectory(tempDir.resolve(".mvn"));
-        Files.writeString(tempDir.resolve(".mvn/maven.config"), "");
+  @BeforeEach
+  void setUp() throws Exception {
+    pomFile = tempDir.resolve("pom.xml").toFile();
+    Files.writeString(pomFile.toPath(), POM);
+    Files.writeString(tempDir.resolve(".gitignore"), Constants.GITVER_POM_XML + "\n");
+    Files.createDirectory(tempDir.resolve(".mvn"));
+    Files.writeString(tempDir.resolve(".mvn/maven.config"), "");
 
-        git = TestGit.init(tempDir);
-        git.addAll();
-        git.commit("init");
-        git.tag("v1.0.0");
+    git = TestGit.init(tempDir);
+    git.addAll();
+    git.commit("init");
+    git.tag("v1.0.0");
 
-        processor = new GitverModelProcessor(sessionHolder, List.of(new PomReader()));
+    processor = new GitverModelProcessor(sessionHolder, List.of(new PomReader()));
+  }
+
+  @Test
+  void eachSessionSeesTheCurrentGitState() throws Exception {
+    sessionHolder.start(session());
+    assertThat(read().getVersion()).isEqualTo("1.0.0");
+    sessionHolder.end();
+
+    git.commit("next");
+
+    sessionHolder.start(session());
+    assertThat(read().getVersion()).isEqualTo("1.0.1-SNAPSHOT");
+    sessionHolder.end();
+  }
+
+  @Test
+  void modelReadOutsideSessionIsUnchangedAndDoesNotDisableLaterSessions() throws Exception {
+    assertThat(read().getVersion()).isEqualTo("${revision}");
+
+    sessionHolder.start(session());
+    assertThat(read().getVersion()).isEqualTo("1.0.0");
+    sessionHolder.end();
+  }
+
+  private Model read() throws Exception {
+    return processor.read(pomFile, Map.of(ModelProcessor.SOURCE, new FileModelSource(pomFile)));
+  }
+
+  private static GitverSession session() {
+    return new GitverSession(new DefaultMavenExecutionRequest());
+  }
+
+  private static final class PomReader implements ModelProcessor {
+
+    @Override
+    public File locatePom(File projectDirectory) {
+      return new File(projectDirectory, "pom.xml");
     }
 
-    @Test
-    void eachSessionSeesTheCurrentGitState() throws Exception {
-        sessionHolder.start(session());
-        assertThat(read().getVersion()).isEqualTo("1.0.0");
-        sessionHolder.end();
-
-        git.commit("next");
-
-        sessionHolder.start(session());
-        assertThat(read().getVersion()).isEqualTo("1.0.1-SNAPSHOT");
-        sessionHolder.end();
+    @Override
+    public Model read(File input, Map<String, ?> options) {
+      return MavenUtil.readModel(input);
     }
 
-    @Test
-    void modelReadOutsideSessionIsUnchangedAndDoesNotDisableLaterSessions() throws Exception {
-        assertThat(read().getVersion()).isEqualTo("${revision}");
-
-        sessionHolder.start(session());
-        assertThat(read().getVersion()).isEqualTo("1.0.0");
-        sessionHolder.end();
+    @Override
+    public Model read(Reader input, Map<String, ?> options) {
+      throw new UnsupportedOperationException();
     }
 
-    private Model read() throws Exception {
-        return processor.read(pomFile, Map.of(ModelProcessor.SOURCE, new FileModelSource(pomFile)));
+    @Override
+    public Model read(InputStream input, Map<String, ?> options) {
+      throw new UnsupportedOperationException();
     }
-
-    private static GitverSession session() {
-        return new GitverSession(new DefaultMavenExecutionRequest());
-    }
-
-    /** Stands in for maven's default processor. */
-    private static final class PomReader implements ModelProcessor {
-
-        @Override
-        public File locatePom(File projectDirectory) {
-            return new File(projectDirectory, "pom.xml");
-        }
-
-        @Override
-        public Model read(File input, Map<String, ?> options) {
-            return MavenUtil.readModel(input);
-        }
-
-        @Override
-        public Model read(Reader input, Map<String, ?> options) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public Model read(InputStream input, Map<String, ?> options) {
-            throw new UnsupportedOperationException();
-        }
-    }
+  }
 }

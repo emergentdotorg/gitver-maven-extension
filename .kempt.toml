@@ -2,10 +2,10 @@
 # Run `kempt --help` to see all options.
 
 [gjf]
-#version = "2.0.0"   # https://mvnrepository.com/artifact/com.google.googlejavaformat/google-java-format
-version = "2.103.1"  #
+version = "2.0.0"   # https://mvnrepository.com/artifact/com.google.googlejavaformat/google-java-format
+#version = "2.103.1"
 #style = "google"    # google | aosp
-native = "always"    # auto | always | never
+native = "auto"      # auto | always | never
 
 [paths]
 # Global excludes applied before any tool's own filter.

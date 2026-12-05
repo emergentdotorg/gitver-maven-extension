@@ -24,7 +24,6 @@ log.printf("%s%n", "Setup started at: ${Instant.now()} in $baseDir")
   "git config advice.addIgnoredFile false",
   "git add .",
   "git commit --message=initial_commit",
-//  "git tag v1.0.0",
   "touch foo.txt",
   "git add .",
   "git commit --message=added_data",

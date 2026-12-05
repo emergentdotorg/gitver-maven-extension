@@ -7,22 +7,22 @@ import org.slf4j.helpers.MessageFormatter;
 
 public class GitverException extends RuntimeException {
 
-    public GitverException(String message) {
-        super(message);
-    }
+  public GitverException(String message) {
+    super(message);
+  }
 
-    public GitverException(@Nullable Throwable cause) {
-        super(cause);
-    }
+  public GitverException(@Nullable Throwable cause) {
+    super(cause);
+  }
 
-    public GitverException(String message, Throwable cause) {
-        super(message, cause);
-    }
+  public GitverException(String message, Throwable cause) {
+    super(message, cause);
+  }
 
-    public static GitverException of(String format, Object... arguments) {
-        FormattingTuple tp = MessageFormatter.arrayFormat(format, arguments);
-        GitverException gte = new GitverException(tp.getMessage());
-        Optional.ofNullable(tp.getThrowable()).ifPresent(gte::initCause);
-        return gte;
-    }
+  public static GitverException of(String format, Object... arguments) {
+    FormattingTuple tp = MessageFormatter.arrayFormat(format, arguments);
+    GitverException gte = new GitverException(tp.getMessage());
+    Optional.ofNullable(tp.getThrowable()).ifPresent(gte::initCause);
+    return gte;
+  }
 }

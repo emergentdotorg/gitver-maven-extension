@@ -10,19 +10,19 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor(access = AccessLevel.PUBLIC)
 class CachingGitSituation extends GitSituation {
 
-    GitSituation delegate;
+  GitSituation delegate;
 
-    @Getter(lazy = true)
-    Path root = delegate.root();
+  @Getter(lazy = true)
+  Path root = delegate.root();
 
-    @Getter(lazy = true)
-    boolean clean = delegate.clean();
+  @Getter(lazy = true)
+  boolean clean = delegate.clean();
 
-    @Getter(lazy = true, value = AccessLevel.PACKAGE)
-    GitDescription gitDescription = delegate.gitDescription();
+  @Getter(lazy = true, value = AccessLevel.PACKAGE)
+  GitDescription gitDescription = delegate.gitDescription();
 
-    @Override
-    public GitSituation cached() {
-        return this;
-    }
+  @Override
+  public GitSituation cached() {
+    return this;
+  }
 }
