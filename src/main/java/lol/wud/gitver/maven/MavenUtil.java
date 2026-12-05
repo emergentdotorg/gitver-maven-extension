@@ -73,14 +73,6 @@ final class MavenUtil {
     throw new IllegalStateException("Unknown ModelBase subclass: " + modelBase.getClass());
   }
 
-  public static String section(String title, ModelBase model) {
-    String header = title + ":";
-    if (model instanceof Profile profile) {
-      header = MessageUtils.buffer().strong("profile " + profile.getId() + " ") + header;
-    }
-    return header;
-  }
-
   public static String extension(Coords coords) {
     return logHeader(coords, "[core extension]");
   }

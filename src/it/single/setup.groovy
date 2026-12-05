@@ -25,9 +25,6 @@ log.printf("%s%n", "Setup started at: ${Instant.now()} in $baseDir")
   "git add .",
   "git commit --message=initial_commit",
   "git tag v1.0.0",
-//  "dd if=/dev/urandom of=content bs=512 count=2",
-//  "git add .",
-//  "git commit --message=added_B_data",
   "git log --graph --oneline"
 ].each executor
 

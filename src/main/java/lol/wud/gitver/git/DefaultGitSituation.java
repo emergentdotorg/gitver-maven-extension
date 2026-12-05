@@ -31,10 +31,8 @@ import org.jspecify.annotations.Nullable;
 @lombok.Builder(toBuilder = true)
 class DefaultGitSituation extends GitSituation {
 
-  // <tag>-<distance>-g<abbreviated hash>, as printed by `git describe --long`
   private static final Pattern LONG_DESCRIPTION = Pattern.compile("(.+)-(\\d+)-g([0-9a-f]+)");
 
-  // The extension's own output must not make the work tree dirty, even when it isn't git-ignored.
   private static final String EXCLUDE_GITVER_POMS = ":(exclude,glob)**/" + Constants.GITVER_POM_XML;
 
   private static final String[] DESCRIBE = {
@@ -92,10 +90,8 @@ class DefaultGitSituation extends GitSituation {
 
     String stderr = result.err();
     if (stderr.contains("Not a valid object name HEAD")) {
-      // No commits yet.
       return new GitDescription(NO_COMMIT, UNTAGGED, 0);
     } else if (stderr.contains("No names found") || stderr.contains("No tags can describe")) {
-      // No tag is reachable: count the commits instead.
       return new GitDescription(revParseHeadCommit(), UNTAGGED, revListHeadCount());
     }
 

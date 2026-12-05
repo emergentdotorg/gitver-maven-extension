@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Builds throwaway repositories with the {@code git} executable. */
 public final class TestGit {
 
   public static final String MASTER = "master";
@@ -29,7 +28,6 @@ public final class TestGit {
     return git;
   }
 
-  /** Wraps an existing repository. */
   public static TestGit open(Path directory) {
     return new TestGit(directory);
   }
@@ -38,7 +36,6 @@ public final class TestGit {
     run("add", ".");
   }
 
-  /** Commits whatever is staged, even nothing, and returns the new commit hash. */
   public String commit(String message) throws Exception {
     run("commit", "--allow-empty", "--message", message);
     return run("rev-parse", "HEAD");

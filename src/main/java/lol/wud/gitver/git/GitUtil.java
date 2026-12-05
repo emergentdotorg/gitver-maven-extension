@@ -17,7 +17,6 @@ public class GitUtil {
       directory = directory.getParent();
     }
     if (directory == null) {
-      log.debug("not in a git work tree: {}", path);
       return Optional.empty();
     }
 
@@ -26,7 +25,6 @@ public class GitUtil {
       return Optional.of(Path.of(toplevel.out()));
     }
     if (toplevel.err().contains("dubious ownership")) {
-      // Silently skipping versioning here would hide a fixable configuration problem.
       throw new GitverException("git refuses to read %s: %s".formatted(directory, toplevel.err()));
     }
     log.debug("not in a git work tree: {} - {}", directory, toplevel.err());

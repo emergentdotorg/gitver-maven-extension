@@ -31,7 +31,6 @@ public class GitverSession {
   @Getter
   private final ConcurrentHashMap<Path, GitSituation> situations = new ConcurrentHashMap<>();
 
-  /** Models seen so far by project directory, searched for inherited properties. */
   private final ConcurrentHashMap<Path, Model> models = new ConcurrentHashMap<>();
 
   @Getter private final MavenExecutionRequest request;
@@ -99,7 +98,6 @@ public class GitverSession {
         break;
       }
       Path target = dir.resolve(relativePath == null ? "../pom.xml" : relativePath).normalize();
-      // relativePath may name a directory instead of the pom file
       Path parentDir = (Files.isDirectory(target) ? target : target.getParent());
       Model ancestor = parentDir == null ? null : models.get(parentDir);
       if (ancestor == null) {

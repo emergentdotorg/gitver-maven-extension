@@ -32,7 +32,6 @@ public class Memoized<T> implements Supplier<T>, Serializable {
 
   @Override
   public T get() {
-    // A 2-field variant of double-checked locking.
     if (!initialized) {
       synchronized (this) {
         if (!initialized) {

@@ -108,7 +108,6 @@ public class ExecTool {
     return String.join(" ", command);
   }
 
-  /** The outcome of one git invocation, with output trimmed. */
   public record Result(List<String> command, Path directory, int exitcode, String out, String err) {
 
     private static final Pattern UNTRIMMED_PATTERN = Pattern.compile("^\\s+.*|.*\\s+$", DOTALL);

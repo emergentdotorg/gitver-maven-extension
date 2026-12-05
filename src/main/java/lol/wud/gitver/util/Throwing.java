@@ -3,10 +3,6 @@ package lol.wud.gitver.util;
 import com.pivovarit.function.ThrowingSupplier;
 import com.pivovarit.function.exception.WrappedException;
 
-/**
- * Adapts code that throws checked exceptions to unchecked {@link
- * com.pivovarit.function.exception.WrappedException}s.
- */
 public final class Throwing {
 
   private Throwing() {}

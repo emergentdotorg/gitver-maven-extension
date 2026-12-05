@@ -1,6 +1,5 @@
 package lol.wud.gitver.maven;
 
-import java.io.File;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -39,13 +38,14 @@ class SessionState {
   }
 
   private Optional<GitverContext> createContext(Model projectModel) {
-    log.info("");
-    log.info(MavenUtil.extension(MavenUtil.gitverCoords()));
-    File pomFile = projectModel.getPomFile();
-    if (!pomFile.isFile()) {
-      log.debug("skipping - missing pom file: {}", pomFile);
+    logBanner();
+    if (!projectModel.getPomFile().isFile()) {
       return Optional.empty();
     }
     return new GitverContextFactory(session).create(projectModel);
+  }
+
+  private static void logBanner() {
+    log.info(MavenUtil.extension(MavenUtil.gitverCoords()));
   }
 }

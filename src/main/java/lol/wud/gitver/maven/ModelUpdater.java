@@ -45,13 +45,13 @@ final class ModelUpdater {
     }
 
     String resolvedRevision = session.resolveRevision(projectModel).orElseThrow();
-
-    Coords propertyCoords = Coords.of(projectModel).sansVersion();
-    log.info("Updating version {} -> {}", propertyCoords.sansVersion(), resolvedRevision);
+    logUpdate(projectModel, resolvedRevision);
     session.setDefaultRevision(resolvedRevision);
+    new Impl(resolvedRevision).update(projectModel);
+  }
 
-    Impl impl = new Impl(resolvedRevision);
-    impl.update(projectModel);
+  private static void logUpdate(Model projectModel, String revision) {
+    log.info("Updating version {} -> {}", Coords.of(projectModel).sansVersion(), revision);
   }
 
   private record Impl(String resolvedRevision) {
@@ -83,48 +83,34 @@ final class ModelUpdater {
 
     private void updatePlugins(ModelBase model) {
       Optional<BuildBase> build = Optional.ofNullable(getBuild(model));
-      build.map(BuildBase::getPlugins).ifPresent(list -> updatePlugins("plugins", model, list));
+      build.map(BuildBase::getPlugins).ifPresent(this::updatePlugins);
       build
           .map(BuildBase::getPluginManagement)
           .map(PluginContainer::getPlugins)
-          .ifPresent(list -> updatePlugins("plugin management", model, list));
+          .ifPresent(this::updatePlugins);
       Optional.ofNullable(model.getReporting())
           .map(Reporting::getPlugins)
-          .ifPresent(plugins ->
-              update("reporting plugins", model, plugins, Coords::of, ReportPlugin::setVersion));
+          .ifPresent(plugins -> update(plugins, Coords::of, ReportPlugin::setVersion));
     }
 
-    private void updatePlugins(String section, ModelBase model, List<Plugin> plugins) {
-      update(section, model, plugins, Coords::of, Plugin::setVersion);
-      List<Dependency> dependencies =
-          plugins.stream().flatMap(plugin -> plugin.getDependencies().stream()).toList();
-      updateDependencies(section + " dependencies", model, dependencies);
+    private void updatePlugins(List<Plugin> plugins) {
+      update(plugins, Coords::of, Plugin::setVersion);
+      updateDependencies(
+          plugins.stream().flatMap(plugin -> plugin.getDependencies().stream()).toList());
     }
 
     private void updateDependencies(ModelBase model) {
-      updateDependencies("dependencies", model, model.getDependencies());
+      updateDependencies(model.getDependencies());
       Optional.ofNullable(model.getDependencyManagement())
-          .ifPresent(
-              dm -> updateDependencies("dependency management", model, dm.getDependencies()));
+          .ifPresent(dm -> updateDependencies(dm.getDependencies()));
     }
 
-    private void updateDependencies(
-        String section, ModelBase model, List<Dependency> dependencies) {
-      update(section, model, dependencies, Coords::of, Dependency::setVersion);
+    private void updateDependencies(List<Dependency> dependencies) {
+      update(dependencies, Coords::of, Dependency::setVersion);
     }
 
     private <T> void update(
-        String section,
-        ModelBase model,
-        List<T> elements,
-        Function<T, Coords> coordsOf,
-        BiConsumer<T, String> setter) {
-      if (elements.isEmpty()) {
-        return;
-      }
-      if (log.isDebugEnabled()) {
-        log.debug(MavenUtil.section(section, model));
-      }
+        List<T> elements, Function<T, Coords> coordsOf, BiConsumer<T, String> setter) {
       elements.forEach(el -> setVal(coordsOf.apply(el).version(), v -> setter.accept(el, v)));
     }
 

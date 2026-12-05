@@ -41,25 +41,21 @@ record RelatedProjects(Set<Coords> coords) {
 
     Predicate<Path> isRelated = pom -> isRelated(mvnRoot, gitRoot, pom);
 
-    // check for related parent project within parent directory
     parentPomPath(projectModel)
         .filter(isRelated)
         .map(MavenUtil::readModel)
         .filter(pm -> Coords.of(projectModel.getParent()).equals(Coords.of(pm)))
         .ifPresent(model -> collect(coords, mvnRoot, gitRoot, model));
 
-    // search for parent project by directory hierarchy
     enclosingPomPath(projectModel)
         .filter(isRelated)
         .map(MavenUtil::readModel)
         .filter(model -> {
-          // check if parent has module that points to current project directory
           Path pomPath = canonicalPath(projectModel.getPomFile());
           return getModules(model).stream().map(IOUtil::canonicalPath).anyMatch(pomPath::equals);
         })
         .ifPresent(model -> collect(coords, mvnRoot, gitRoot, model));
 
-    //  process modules
     getModules(projectModel)
         .forEach(modulePom -> collect(coords, mvnRoot, gitRoot, MavenUtil.readModel(modulePom)));
   }
@@ -67,10 +63,9 @@ record RelatedProjects(Set<Coords> coords) {
   private static boolean isRelated(Path mvnRoot, Path gitRoot, Path pomFile) {
     Path pomPath = canonicalPath(pomFile);
     return Files.isRegularFile(pomPath)
-        // only project pom files ends in .xml, dependency poms from repositories ends in .pom
+        // poms from repositories end in .pom
         && pomPath.toString().endsWith(".xml")
         && pomPath.startsWith(mvnRoot)
-        // only pom files within git directory are treated as project pom files
         && pomPath.startsWith(gitRoot);
   }
 

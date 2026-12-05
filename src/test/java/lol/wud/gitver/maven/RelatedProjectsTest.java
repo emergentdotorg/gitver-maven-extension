@@ -56,7 +56,8 @@ class RelatedProjectsTest {
 
   @Test
   void parentThatDoesNotListTheModuleIsStillRelated() {
-    assertThat(artifactIds(repo.resolve("unlisted"))).containsExactly("api", "extra", "root", "unlisted");
+    assertThat(artifactIds(repo.resolve("unlisted")))
+        .containsExactly("api", "extra", "root", "unlisted");
   }
 
   @Test
@@ -84,18 +85,17 @@ class RelatedProjectsTest {
   private static String parent(String artifactId, @Nullable String path) {
     String relativePath = path == null ? "" : "<relativePath>" + path + "</relativePath>";
     return """
-        <parent>
-          <groupId>test.group</groupId>
-          <artifactId>%s</artifactId>
-          <version>${revision}</version>
-          %s
-        </parent>
-        """
+    <parent>
+      <groupId>test.group</groupId>
+      <artifactId>%s</artifactId>
+      <version>${revision}</version>
+      %s
+    </parent>
+    """
         .formatted(artifactId, relativePath);
   }
 
-  private static void pom(
-      Path dir, String artifactId, @Nullable String parent, String body)
+  private static void pom(Path dir, String artifactId, @Nullable String parent, String body)
       throws Exception {
     Files.createDirectories(dir);
     String project =

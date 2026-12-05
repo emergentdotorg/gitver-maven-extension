@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import lol.wud.gitver.util.GitverException;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.model.BuildBase;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Model;
@@ -34,26 +33,16 @@ import org.apache.maven.model.Reporting;
 /**
  * Serializes a Maven {@link Model} to a pom file by patching the values of the original pom's XML.
  */
-@Slf4j
 class PomXmlWriter {
 
-  /** The id maven gives a profile that has none. */
   private static final String DEFAULT_PROFILE_ID = "default";
 
   private PomXmlWriter() {}
 
-  /**
-   * Writes the git versioned pom next to the project, derived from the pom at <code>locatedPom
-   * </code> and the already updated <code>projectModel</code>.
-   *
-   * @return the written file
-   */
   static Path write(Model projectModel, Path locatedPom) {
     Model model = projectModel.clone();
 
     Path versionedPomFile = model.getProjectDirectory().toPath().resolve(GITVER_POM_XML);
-    log.info("generating {}", versionedPomFile);
-
     model.getProperties().remove(REVISION);
     model.getProfiles().forEach(profile -> profile.getProperties().remove(REVISION));
 
@@ -100,13 +89,8 @@ class PomXmlWriter {
       return;
     }
 
-    ofNullable(propertiesEl.getChild(REVISION))
-        .ifPresent(node -> {
-          propertiesEl.removeNode(node);
-          log.debug("Removed project revision property");
-        });
+    ofNullable(propertiesEl.getChild(REVISION)).ifPresent(propertiesEl::removeNode);
 
-    // getChildren() returns a copy, so the revision property is removed through its parent
     propertiesEl
         .getChildren()
         .forEach(propertyEl ->

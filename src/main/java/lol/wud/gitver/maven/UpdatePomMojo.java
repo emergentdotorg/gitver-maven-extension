@@ -24,7 +24,6 @@ public class UpdatePomMojo extends AbstractMojo {
 
   @Override
   public synchronized void execute() {
-    getLog().debug("updating pom");
     File versionedPomFile = new File(project.getBasedir(), Constants.GITVER_POM_XML);
     if (versionedPomFile.isFile()) {
       project.setPomFile(versionedPomFile);

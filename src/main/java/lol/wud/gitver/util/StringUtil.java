@@ -8,12 +8,6 @@ public final class StringUtil {
 
   private StringUtil() {}
 
-  /**
-   * Returns the given string if it is nonempty; {@code null} otherwise.
-   *
-   * @param string the string to test and possibly return
-   * @return {@code string} itself if it is nonempty; {@code null} if it is empty or null
-   */
   public static @Nullable String emptyToNull(@Nullable String string) {
     return isEmpty(string) ? null : string;
   }

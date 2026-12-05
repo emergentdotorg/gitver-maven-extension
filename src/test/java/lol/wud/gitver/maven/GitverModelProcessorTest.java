@@ -86,7 +86,6 @@ class GitverModelProcessorTest {
     return new GitverSession(new DefaultMavenExecutionRequest());
   }
 
-  /** Stands in for maven's default processor. */
   private static final class PomReader implements ModelProcessor {
 
     @Override
