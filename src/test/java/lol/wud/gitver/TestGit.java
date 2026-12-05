@@ -36,9 +36,9 @@ public final class TestGit {
     run("add", ".");
   }
 
-  public String commit(String message) throws Exception {
+  public TestGit commit(String message) throws Exception {
     run("commit", "--allow-empty", "--message", message);
-    return run("rev-parse", "HEAD");
+    return this;
   }
 
   public void tag(String name) throws Exception {

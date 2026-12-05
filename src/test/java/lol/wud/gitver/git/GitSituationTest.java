@@ -8,6 +8,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import lol.wud.gitver.TestGit;
 import lol.wud.gitver.maven.GitverSession;
 import lol.wud.gitver.util.GitverException;
@@ -22,9 +23,11 @@ class GitSituationTest {
 
   @TempDir Path tempDir;
 
+  private TestGit git;
+
   @BeforeEach
   void setUp() throws Exception {
-    TestGit.init(tempDir).commit("init");
+    git = TestGit.init(tempDir).commit("init");
   }
 
   @Test
@@ -107,12 +110,114 @@ class GitSituationTest {
     assertThat(situation.distance()).isEqualTo(1);
   }
 
+  @Test
+  void noVersionWithoutTag() throws Exception {
+    assertThat(format()).isEmpty();
+  }
+
+  @Test
+  void onTag_usesTagVersion() throws Exception {
+    tag("v1.2.3");
+
+    assertThat(format()).contains("1.2.3");
+  }
+
+  @Test
+  void onTag_keepsPrereleaseAndBuild() throws Exception {
+    tag("v1.2.3-rc.1+build.7");
+
+    assertThat(format()).contains("1.2.3-rc.1+build.7");
+  }
+
+  @Test
+  void pastPrereleaseTag_snapshotsTheRelease() throws Exception {
+    commit("one");
+    tag("v1.2.3-rc.1");
+    commit("two");
+
+    assertThat(format()).contains("1.2.3-SNAPSHOT");
+  }
+
+  @Test
+  void dirtyOnPrereleaseTag_snapshotsTheRelease() throws Exception {
+    commit("one");
+    tag("v1.2.3-rc.1");
+    Files.writeString(tempDir.resolve("untracked.txt"), "x");
+
+    assertThat(format()).contains("1.2.3.dirty-SNAPSHOT");
+  }
+
+  @Test
+  void ignoresTagsThatAreNotVersions() throws Exception {
+    commit("one");
+    tag("v1.2.3");
+    commit("two");
+    tag("v1.3");
+    tag("deploy-prod");
+    tag("2024.01");
+
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
+  }
+
+  @Test
+  void noVersionWhenOnlyNonVersionTags() throws Exception {
+    tag("v1.2");
+    tag("release");
+
+    assertThat(format()).isEmpty();
+  }
+
+  @Test
+  void pastTag_incrementsPatchAndAddsSnapshot() throws Exception {
+    commit("one");
+    tag("v1.2.3");
+    commit("two");
+
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
+  }
+
+  @Test
+  void dirtyOnTag_incrementsPatchAndAddsSnapshot() throws Exception {
+    commit("one");
+    tag("v1.2.3");
+    Files.writeString(tempDir.resolve("untracked.txt"), "x");
+    assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
+  }
+
+  @Test
+  void untrackedGitverPomsAreNotDirty() throws Exception {
+    Files.createDirectories(tempDir.resolve("module"));
+    commit("one");
+    tag("v1.2.3");
+    Files.writeString(tempDir.resolve(".gitver-pom.xml"), "x");
+    Files.writeString(tempDir.resolve("module/.gitver-pom.xml"), "x");
+
+    assertThat(format()).contains("1.2.3");
+  }
+
+  private Optional<String> format() {
+    GitSituation situation = create(Map.of(), Map.of());
+    return situation.formatVersion();
+  }
+
+  private void commit(String message) throws Exception {
+    git.commit(message);
+  }
+
+  private void tag(String name) throws Exception {
+    git.tag(name);
+  }
+
   private GitSituation create(Path path) {
-    return requireNonNull(create(Map.of(), Map.of(), path.toFile()));
+    return requireNonNull(
+        create(Map.of(), Map.of(), path.toFile()),
+        () -> "Unable to find git root from: " + tempDir);
   }
 
   private GitSituation create(Map<String, String> userProperties, Map<String, String> env) {
-    return requireNonNull(create(userProperties, env, tempDir.resolve("pom.xml").toFile()));
+    return requireNonNull(
+        create(userProperties, env, tempDir.resolve("pom.xml").toFile()),
+        () -> "Unable to find git root from: " + tempDir);
   }
 
   private static @Nullable GitSituation create(

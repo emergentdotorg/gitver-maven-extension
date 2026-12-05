@@ -1,11 +1,14 @@
 package lol.wud.gitver.git;
 
 import java.io.File;
+import java.math.BigInteger;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import lol.wud.gitver.maven.GitverSession;
+import lol.wud.gitver.util.GitverException;
+import lol.wud.gitver.util.VersionTag;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.With;
@@ -29,6 +32,30 @@ public abstract class GitSituation {
 
   public String description() {
     return gitDescription().asString();
+  }
+
+  public Optional<String> formatVersion() {
+    if (untagged()) {
+      return Optional.empty();
+    }
+
+    VersionTag tag =
+        VersionTag.parse(tag())
+            .orElseThrow(() -> GitverException.of("Not a version tag: {}", tag()));
+
+    boolean dirty = !clean();
+    if (!dirty && distance() == 0) {
+      return Optional.of(tag.version());
+    }
+
+    // A pre-release precedes its release, so snapshots after it still lead up to that release.
+    BigInteger patch = tag.isPrerelease() ? tag.patch() : tag.patch().add(BigInteger.ONE);
+    StringBuilder sb = new StringBuilder();
+    sb.append(tag.major()).append('.').append(tag.minor()).append('.').append(patch);
+    if (dirty) {
+      sb.append(".dirty");
+    }
+    return Optional.of(sb.append("-SNAPSHOT").toString());
   }
 
   @AllArgsConstructor(access = AccessLevel.PRIVATE)

@@ -80,7 +80,6 @@ public class GitverModelProcessor implements ModelProcessor {
     }
   }
 
-  @SuppressWarnings("deprecation")
   private Model processModelImpl(Model projectModel, Map<String, ?> options) {
     Source pomSource = (Source) options.get(ModelProcessor.SOURCE);
     if (pomSource == null) {

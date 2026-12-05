@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import lol.wud.gitver.util.VersionFormatter;
+import lol.wud.gitver.git.GitSituation;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.model.Model;
@@ -29,8 +29,7 @@ class SessionState {
       context = createContext(projectModel);
       context
           .map(GitverContext::gitSituation)
-          .map(VersionFormatter::new)
-          .flatMap(VersionFormatter::formatVersion)
+          .flatMap(GitSituation::formatVersion)
           .ifPresent(session::setDefaultRevision);
       contextResolved = true;
     }
