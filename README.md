@@ -91,25 +91,17 @@ The extension leaves a project unchanged, and logs why, when the pom is not insi
 `git` can't be run, doesn't finish within 30 seconds, or refuses to read the repository (for example, "dubious
 ownership" errors that need `git config --global --add safe.directory <path>`).
 
-## Logging
-
-|                  Property                   |               Description                |
-|---------------------------------------------|------------------------------------------|
-| `-Dorg.slf4j.simpleLogger.showLogName=true` | Show slf4j logger names in the maven log |
-
 ## Building
 
 ```
 ./mvnw verify              # unit tests
 ./mvnw verify -Prun-its    # plus the integration tests in src/it
-./mvnw spotless:apply      # format poms, Groovy, YAML and Markdown
-kempt format               # format Java (google-java-format) and whitespace
+./mvnw spotless:apply      # format poms, Groovy, Java, YAML and Markdown
 ```
 
-Java formatting is checked with [kempt](https://github.com/ZacSweers/kempt) (`kempt check`), which CI runs on every pull
-request. To format staged files automatically on each commit, install its pre-commit hook once per clone:
+### Logging
 
-```
-kempt install-hook
-```
+|                  Property                   |               Description                |
+|---------------------------------------------|------------------------------------------|
+| `-Dorg.slf4j.simpleLogger.showLogName=true` | Show slf4j logger names in the maven log |
 

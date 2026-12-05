@@ -1,6 +1,5 @@
 import java.time.Instant
 
-String originalVer = "0.0.1-SNAPSHOT"
 String expectedVer = "0.9.0"
 
 def baseDir = new File("$basedir")
