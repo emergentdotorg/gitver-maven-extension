@@ -49,9 +49,25 @@ public abstract class GitSituation {
     }
 
     // A pre-release precedes its release, so snapshots after it still lead up to that release.
-    BigInteger patch = tag.isPrerelease() ? tag.patch() : tag.patch().add(BigInteger.ONE);
+    BigInteger minor = tag.minor();
+    BigInteger patch = tag.patch();
+    if (!tag.isPrerelease()) {
+      if (minor == null) {
+        minor = BigInteger.ONE;
+      } else if (patch == null) {
+        patch = BigInteger.ONE;
+      } else {
+        patch = patch.add(BigInteger.ONE);
+      }
+    }
     StringBuilder sb = new StringBuilder();
-    sb.append(tag.major()).append('.').append(tag.minor()).append('.').append(patch);
+    sb.append(tag.major());
+    if (minor != null) {
+      sb.append('.').append(minor);
+    }
+    if (patch != null) {
+      sb.append('.').append(patch);
+    }
     if (dirty) {
       sb.append(".dirty");
     }

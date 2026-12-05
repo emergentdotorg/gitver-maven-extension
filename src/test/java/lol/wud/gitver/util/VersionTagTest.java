@@ -13,6 +13,9 @@ class VersionTagTest {
   @ValueSource(
       strings = {
         "0.0.0",
+        "1",
+        "1.2",
+        "v1.2",
         "1.2.3",
         "v1.2.3",
         "v10.20.30",
@@ -31,9 +34,6 @@ class VersionTagTest {
       strings = {
         "",
         "v",
-        "1",
-        "1.2",
-        "v1.2",
         "1.2.3.4",
         "01.2.3",
         "1.2.03",
@@ -75,6 +75,6 @@ class VersionTagTest {
 
   @Test
   void parse_rejectsNonVersion() {
-    assertThat(VersionTag.parse("v1.2")).isEmpty();
+    assertThat(VersionTag.parse("v1.02")).isEmpty();
   }
 }

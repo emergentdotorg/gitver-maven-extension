@@ -13,8 +13,8 @@ import org.jspecify.annotations.Nullable;
 public record VersionTag(
     String version,
     BigInteger major,
-    BigInteger minor,
-    BigInteger patch,
+    @Nullable BigInteger minor,
+    @Nullable BigInteger patch,
     @Nullable String prerelease,
     @Nullable String build) {
 
@@ -24,9 +24,11 @@ public record VersionTag(
 
   static final Pattern PATTERN =
       Pattern.compile(
-          "v?(?<version>(?<major>%1$s)\\.(?<minor>%1$s)\\.(?<patch>%1$s)".formatted(NUMBER)
+          "v?(?<version>"
+              + "(?<major>%1$s)(?:\\.(?<minor>%1$s))?(?:\\.(?<patch>%1$s))?".formatted(NUMBER)
               + "(?:-(?<prerelease>(?:%1$s)(?:\\.(?:%1$s))*))?".formatted(PRERELEASE_ID)
-              + "(?:\\+(?<build>%1$s(?:\\.%1$s)*))?)".formatted(BUILD_ID));
+              + "(?:\\+(?<build>%1$s(?:\\.%1$s)*))?".formatted(BUILD_ID)
+              + ")");
 
   public static boolean isVersionTag(String tag) {
     return PATTERN.matcher(tag).matches();
@@ -41,8 +43,8 @@ public record VersionTag(
         new VersionTag(
             m.group("version"),
             new BigInteger(m.group("major")),
-            new BigInteger(m.group("minor")),
-            new BigInteger(m.group("patch")),
+            Optional.ofNullable(m.group("minor")).map(BigInteger::new).orElse(null),
+            Optional.ofNullable(m.group("patch")).map(BigInteger::new).orElse(null),
             m.group("prerelease"),
             m.group("build")));
   }

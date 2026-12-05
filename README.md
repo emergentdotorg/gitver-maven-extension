@@ -60,8 +60,8 @@ All projects of a build must be in a single git repository.
 
 The version is calculated from the most recent version tag reachable from `HEAD` by following first parents only (`git
 describe --tags --first-parent`). A version tag is a [semantic version](https://semver.org), optionally prefixed with
-`v` (`v1.2.3` or `1.2.3`, also `v1.2.3-rc.1` or `1.2.3+build.5`). Other tags, such as `v1.2`, `1.2.3.4` or
-`deploy-prod`, are ignored.
+`v` (`v1.2.3` or `1.2.3`, also `v1.2.3-rc.1` or `1.2.3+build.5`). Other tags, such as `1.2.3.4` or `deploy-prod`, are
+ignored.
 
 |              Git state               |                                       Version                                        |
 |--------------------------------------|--------------------------------------------------------------------------------------|

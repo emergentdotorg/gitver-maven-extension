@@ -53,10 +53,10 @@ class GitSituationTest {
 
   @Test
   void create_rejectsTagOverrideThatIsNotAVersion() {
-    GitSituation situation = create(Map.of(), Map.of("GIT_TAG", "v3.1"));
+    GitSituation situation = create(Map.of(), Map.of("GIT_TAG", "v3.01"));
     assertThatThrownBy(situation::tag)
         .isInstanceOf(GitverException.class)
-        .hasMessageContaining("GIT_TAG 'v3.1'");
+        .hasMessageContaining("GIT_TAG 'v3.01'");
   }
 
   @Test
@@ -64,7 +64,7 @@ class GitSituationTest {
     TestGit git = TestGit.open(tempDir);
     git.tag("v1.0.0");
     git.commit("two");
-    git.tag("v1.1");
+    git.tag("v1.01");
     git.tag("v1.1.0_final");
     git.commit("three");
     GitSituation situation = create(Map.of(), Map.of());
@@ -152,7 +152,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     commit("two");
-    tag("v1.3");
+    tag("v1.03");
     tag("deploy-prod");
     tag("2024.01");
 
@@ -164,7 +164,7 @@ class GitSituationTest {
     tag("v1.2");
     tag("release");
 
-    assertThat(format()).isEmpty();
+    assertThat(format()).contains("1.2");
   }
 
   @Test
