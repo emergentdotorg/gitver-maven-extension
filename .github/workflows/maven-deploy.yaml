@@ -82,13 +82,13 @@ jobs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
 
       - name: Build and test
-        if: steps.version.outputs.skip == 'false'
+        if: steps.version.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: mvn -B -ntp -e clean verify -Prun-its
 
       - name: Deploy
-        if: steps.version.outputs.skip == 'false'
+        if: steps.version.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
           DEPLOY_SERVER: central
@@ -104,5 +104,6 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          git push origin
           git push origin "v${VERSION}"
           echo "Released and tagged v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
