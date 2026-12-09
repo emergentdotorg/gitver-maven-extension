@@ -42,8 +42,8 @@ jobs:
           cache: "maven"
           # writes a settings.xml whose 'central' server reads these environment variables
           server-id: central
-          server-username: CENTRAL_USERNAME
-          server-password: CENTRAL_PASSWORD
+          server-username-env-var: CENTRAL_USERNAME
+          server-password-env-var: CENTRAL_PASSWORD
 
       - name: Set up Maven
         uses: stCarolas/setup-maven@v5.1
