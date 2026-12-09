@@ -1,24 +1,36 @@
 package lol.wud.gitver.git;
 
-import java.io.File;
 import java.math.BigInteger;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import lol.wud.gitver.maven.GitverSession;
+import lol.wud.gitver.util.ExecTool;
+import lol.wud.gitver.util.ExecTool.Result;
 import lol.wud.gitver.util.GitverException;
-import lol.wud.gitver.util.VersionTag;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.With;
 import lombok.experimental.Delegate;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 
+@Slf4j
 public abstract class GitSituation {
 
-  public static Factory factory(GitverSession session) {
-    return new Factory(session.situations());
+  public static final String GITVER_POM_XML_PATH = "target/.gitver-pom.xml";
+
+  public static Optional<GitSituation> create(Path path) {
+    return factory().create(path);
+  }
+
+  public static Optional<GitSituation> create(
+      Path path, @Nullable Map<String, String> environment) {
+    return factory().withEnvironment(environment).create(path);
+  }
+
+  public static Factory factory() {
+    return new Factory();
   }
 
   public abstract Path root();
@@ -34,7 +46,7 @@ public abstract class GitSituation {
     return gitDescription().asString();
   }
 
-  public Optional<String> formatVersion() {
+  public Optional<String> revision() {
     if (untagged()) {
       return Optional.empty();
     }
@@ -77,24 +89,44 @@ public abstract class GitSituation {
   @AllArgsConstructor(access = AccessLevel.PRIVATE)
   public static final class Factory {
 
-    private final Map<Path, GitSituation> cache;
-
     @With @Nullable private final Map<String, String> environment;
 
-    public Factory(Map<Path, GitSituation> cache) {
-      this(cache, null);
-    }
-
-    public Optional<GitSituation> create(File pomFile) {
-      return create(pomFile.toPath());
+    public Factory() {
+      this(null);
     }
 
     public Optional<GitSituation> create(Path path) {
-      DefaultGitSituation.Builder builder = DefaultGitSituation.builder().environment(environment);
-      Function<Path, GitSituation> factory = root -> builder.root(root).build();
-      return GitUtil.findGitRoot(path)
-          .map(found -> cache.computeIfAbsent(found, factory))
+      return findGitRoot(path)
+          .map(root -> DefaultGitSituation.builder().environment(environment).root(root).build())
           .map(GitSituation::cached);
+    }
+
+    private Optional<Path> findGitRoot(Path path) {
+      Path directory = path.toAbsolutePath().normalize();
+      while (directory != null && !Files.isDirectory(directory)) {
+        directory = directory.getParent();
+      }
+      if (directory == null) {
+        return Optional.empty();
+      }
+
+      Result toplevel =
+          ExecTool.invokeWithResult(
+              directory,
+              environment,
+              DefaultGitSituation.DEFAULT_TIMEOUT,
+              "git",
+              "rev-parse",
+              "--show-toplevel");
+      if (toplevel.ok()) {
+        return Optional.of(Path.of(toplevel.out()));
+      }
+      if (toplevel.err().contains("dubious ownership")) {
+        throw new GitverException(
+            "git refuses to read %s: %s".formatted(directory, toplevel.err()));
+      }
+      log.debug("not in a git work tree: {} - {}", directory, toplevel.err());
+      return Optional.empty();
     }
   }
 }

@@ -1,38 +1,59 @@
 package lol.wud.gitver.maven;
 
+import static lol.wud.gitver.maven.Constants.REVISION_EXPRESSION;
+
 import java.io.File;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Stream;
-import org.apache.maven.model.Build;
+import java.util.Optional;
+import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.model.Model;
+import org.apache.maven.model.Parent;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
+import org.apache.maven.model.locator.ModelLocator;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 
+@Slf4j
 @Mojo(name = UpdatePomMojo.GOAL, defaultPhase = LifecyclePhase.INITIALIZE, threadSafe = true)
 public class UpdatePomMojo extends AbstractMojo {
 
   static final String GOAL = "update-pom";
 
+  @Parameter(defaultValue = "${gitver.skipUpdatePom}")
+  private boolean skip;
+
   @Parameter(defaultValue = "${project}", readonly = true, required = true)
   private MavenProject project;
 
+  @Inject ModelLocator modelLocator;
+
   @Override
-  public synchronized void execute() {
-    File versionedPomFile = new File(project.getBasedir(), Constants.GITVER_POM_XML);
+  public void execute() {
+    if (skip) {
+      return;
+    }
+    File originalPomFile = modelLocator.locatePom(project.getBasedir());
+    Model originalModel = MavenUtil.readModel(originalPomFile);
+
+    String version = null;
+    if (REVISION_EXPRESSION.equals(
+        Optional.ofNullable(originalModel.getParent()).map(Parent::getVersion).orElse(""))) {
+      version = project.getModel().getParent().getVersion();
+    } else if (REVISION_EXPRESSION.equals(originalModel.getVersion())) {
+      version = project.getModel().getVersion();
+    }
+    if (version == null) {
+      return;
+    }
+
+    File versionedPomFile = PomXmlWriter.write(version, originalPomFile.toPath()).toFile();
     if (versionedPomFile.isFile()) {
       project.setPomFile(versionedPomFile);
-      String pluginKey = MavenUtil.gitverCoords().getProjectId();
-      Stream.of(project.getModel(), project.getOriginalModel())
-          .map(Model::getBuild)
-          .filter(Objects::nonNull)
-          .map(Build::getPluginsAsMap)
-          .forEach(pluginMap -> pluginMap.remove(pluginKey));
     }
   }
 

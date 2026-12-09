@@ -5,8 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.TimeUnit;
 import lol.wud.gitver.util.ExecTool.Result;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 class ExecToolTest {
@@ -49,5 +55,42 @@ class ExecToolTest {
     assertThatThrownBy(() -> ExecTool.invoke(tempDir, "no-such-executable-gitver"))
         .isInstanceOf(GitverException.class)
         .hasMessageContaining("Unable to run `no-such-executable-gitver`");
+  }
+
+  @Test
+  @Timeout(30)
+  void invoke_readsLargeOutputWhileCommonPoolSaturated() throws Exception {
+    ForkJoinPool pool = ForkJoinPool.commonPool();
+    int workers = Math.max(pool.getParallelism(), 1) + 1;
+    CountDownLatch started = new CountDownLatch(workers);
+    CountDownLatch release = new CountDownLatch(1);
+    List<Runnable> blockers = new ArrayList<>();
+    for (int i = 0; i < workers; i++) {
+      blockers.add(() -> {
+        started.countDown();
+        try {
+          release.await();
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        }
+      });
+    }
+    blockers.forEach(pool::execute);
+    try {
+      started.await(5, TimeUnit.SECONDS);
+
+      String out =
+          ExecTool.invoke(
+              tempDir,
+              null,
+              Duration.ofSeconds(10),
+              "sh",
+              "-c",
+              "head -c 200000 /dev/zero | tr '\\0' 'x'");
+
+      assertThat(out).hasSize(200000);
+    } finally {
+      release.countDown();
+    }
   }
 }

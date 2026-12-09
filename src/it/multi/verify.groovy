@@ -15,7 +15,7 @@ assert buildLogFile.isFile()
 
 File repoPom = new File(repoDir, "${groupPath}/main/${expectedVer}/main-${expectedVer}.pom")
 assert repoPom.isFile()
-assert 1 == repoPom.readLines().findAll {it =~ /<version>${expectedVer}<\/version>/}.size()
+assert 2 == repoPom.readLines().findAll {it =~ /<version>${expectedVer}<\/version>/}.size()
 
 File apiRepoPom = new File(repoDir, "${groupPath}/api/${expectedVer}/api-${expectedVer}.pom")
 assert apiRepoPom.isFile()
