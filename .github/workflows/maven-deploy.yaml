@@ -52,8 +52,8 @@ jobs:
 
       - name: Set up Git
         run: |
-          git config user.name 'emergentbot'
-          git config user.email 'emergentbot@users.noreply.github.com'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
       - name: Determine version
         id: version
@@ -74,7 +74,6 @@ jobs:
           if [[ -n "${released}" ]]; then
             echo "Already tagged: v${version}" >> "$GITHUB_STEP_SUMMARY"
           else
-            git commit --allow-empty -m "Release ${version}" -m "[skip ci]"
             git tag -a "v${version}" -m "Release ${version}"
           fi
           echo "Releasing version ${version}"
@@ -104,6 +103,5 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          git push origin
           git push origin "v${VERSION}"
           echo "Released and tagged v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
