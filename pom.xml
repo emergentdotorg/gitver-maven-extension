@@ -56,6 +56,7 @@
   <properties>
     <argLine />
     <javadoc.sourcepath>${project.basedir}/src/main/java</javadoc.sourcepath>
+    <maven.compiler.proc>full</maven.compiler.proc>
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.source>${maven.compiler.release}</maven.compiler.source>
     <maven.compiler.target>${maven.compiler.release}</maven.compiler.target>
