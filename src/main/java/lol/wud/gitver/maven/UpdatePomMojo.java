@@ -23,8 +23,9 @@ import org.apache.maven.project.MavenProject;
 public class UpdatePomMojo extends AbstractMojo {
 
   static final String GOAL = "update-pom";
+  private static final String REVEXP = REVISION_EXPRESSION;
 
-  @Parameter(defaultValue = "${gitver.skipUpdatePom}")
+  @Parameter(property = "gitver.skipUpdatePom", defaultValue = "false")
   private boolean skip;
 
   @Parameter(defaultValue = "${project}", readonly = true, required = true)
@@ -38,13 +39,12 @@ public class UpdatePomMojo extends AbstractMojo {
       return;
     }
     File originalPomFile = modelLocator.locatePom(project.getBasedir());
-    Model originalModel = MavenUtil.readModel(originalPomFile);
+    Model model = MavenUtil.readModel(originalPomFile);
 
     String version = null;
-    if (REVISION_EXPRESSION.equals(
-        Optional.ofNullable(originalModel.getParent()).map(Parent::getVersion).orElse(""))) {
+    if (REVEXP.equals(Optional.ofNullable(model.getParent()).map(Parent::getVersion).orElse(""))) {
       version = project.getModel().getParent().getVersion();
-    } else if (REVISION_EXPRESSION.equals(originalModel.getVersion())) {
+    } else if (REVEXP.equals(model.getVersion())) {
       version = project.getModel().getVersion();
     }
     if (version == null) {
