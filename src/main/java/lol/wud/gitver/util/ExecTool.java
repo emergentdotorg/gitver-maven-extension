@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -50,7 +51,7 @@ public class ExecTool {
       String... args) {
     Path directory = cwd.toAbsolutePath().normalize();
     Process proc = createProcess(directory, environment, args);
-    // Drain both streams concurrently so a full pipe can't stall the process.
+    // Dedicated threads: blocking reads must not depend on the shared common pool.
     CompletableFuture<String> out = read(proc.getInputStream(), "stdout");
     CompletableFuture<String> err = read(proc.getErrorStream(), "stderr");
     Duration limit = Optional.ofNullable(timeout).orElse(DEFAULT_TIMEOUT);
@@ -94,14 +95,22 @@ public class ExecTool {
   }
 
   private static CompletableFuture<String> read(InputStream stream, @Nullable String name) {
-    return CompletableFuture.supplyAsync(() -> {
-      try (stream) {
-        return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-      } catch (IOException e) {
-        throw GitverException.of(
-            "Unable to read process {}", Optional.ofNullable(name).orElse("output"), e);
-      }
-    });
+    String label = Optional.ofNullable(name).orElse("output");
+    Executor executor =
+        task -> {
+          Thread thread = new Thread(task, "gitver-exec-" + label);
+          thread.setDaemon(true);
+          thread.start();
+        };
+    return CompletableFuture.supplyAsync(
+        () -> {
+          try (stream) {
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+          } catch (IOException e) {
+            throw GitverException.of("Unable to read process {}", label, e);
+          }
+        },
+        executor);
   }
 
   private static String describe(String... command) {

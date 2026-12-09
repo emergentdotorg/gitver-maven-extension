@@ -1,4 +1,4 @@
-package lol.wud.gitver.util;
+package lol.wud.gitver.git;
 
 import java.math.BigInteger;
 import java.util.Optional;
@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * A tag naming a release: a <a href="https://semver.org">semantic version</a>, optionally prefixed
  * with {@code v}. Every such version is also a valid Maven version.
  */
-public record VersionTag(
+record VersionTag(
     String version,
     BigInteger major,
     @Nullable BigInteger minor,

@@ -12,10 +12,6 @@
   <version>${revision}</version>
   <packaging>pom</packaging>
 
-  <properties>
-    <revision>0.0.1-SNAPSHOT</revision>
-  </properties>
-
   <build>
     <pluginManagement>
       <plugins>

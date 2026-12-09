@@ -11,8 +11,4 @@
   <artifactId>main</artifactId>
   <version>${revision}</version>
 
-  <properties>
-    <revision>0.0.1-SNAPSHOT</revision>
-  </properties>
-
 </project>

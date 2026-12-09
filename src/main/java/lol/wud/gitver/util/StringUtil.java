@@ -1,6 +1,5 @@
 package lol.wud.gitver.util;
 
-import java.util.Objects;
 import org.apache.maven.shared.utils.StringUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -14,10 +13,6 @@ public final class StringUtil {
 
   public static String repeat(String str, int repeat) {
     return StringUtils.repeat(str, repeat);
-  }
-
-  public static <T> T nonNullOrElse(@Nullable T value, T defaultValue) {
-    return Objects.requireNonNullElse(value, defaultValue);
   }
 
   public static boolean isBlank(@Nullable String s) {

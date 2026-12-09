@@ -1,6 +1,6 @@
 package lol.wud.gitver.maven;
 
-import static lol.wud.gitver.util.IOUtil.canonicalPath;
+import static lol.wud.gitver.maven.Constants.REVISION_EXPRESSION;
 
 import java.io.File;
 import java.io.IOException;
@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -20,11 +21,11 @@ import javax.inject.Singleton;
 import lol.wud.gitver.util.GitverException;
 import lol.wud.gitver.util.Memoized;
 import lol.wud.gitver.util.StringUtil;
-import lol.wud.gitver.util.Throwing;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.maven.building.Source;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.Model;
+import org.apache.maven.model.Parent;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
 import org.apache.maven.model.building.ModelProcessor;
@@ -35,126 +36,90 @@ import org.codehaus.plexus.util.xml.Xpp3Dom;
 @Named("core-default")
 public class GitverModelProcessor implements ModelProcessor {
 
-  private final GitverSessionHolder sessionHolder;
   private final Supplier<ModelProcessor> delegate;
 
   @Inject
-  public GitverModelProcessor(GitverSessionHolder sessionHolder, List<ModelProcessor> processors) {
-    this.sessionHolder = sessionHolder;
+  public GitverModelProcessor(List<ModelProcessor> processors) {
     this.delegate =
-        Memoized.by(() -> {
-          return processors.stream()
-              .filter(processor -> processor != this)
-              .findFirst()
-              .orElseThrow(
-                  () -> new NoSuchElementException("Unable to find default ModelProcessor"));
-        });
+        Memoized.by(() ->
+            processors.stream()
+                .filter(processor -> processor != this)
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException("Missing default ModelProcessor")));
   }
 
   @Override
   public File locatePom(File projectDirectory) {
-    return delegate.get().locatePom(projectDirectory);
+    return getDelegate().locatePom(projectDirectory);
   }
 
   @Override
   public Model read(File input, Map<String, ?> options) throws IOException {
-    return processModel(delegate.get().read(input, options), options);
+    return processModel(getDelegate().read(input, options), options);
   }
 
   @Override
   public Model read(Reader input, Map<String, ?> options) throws IOException {
-    return processModel(delegate.get().read(input, options), options);
+    return processModel(getDelegate().read(input, options), options);
   }
 
   @Override
   public Model read(InputStream input, Map<String, ?> options) throws IOException {
-    return processModel(delegate.get().read(input, options), options);
+    return processModel(getDelegate().read(input, options), options);
   }
 
-  public Model processModel(Model projectModel, Map<String, ?> options) throws IOException {
+  private ModelProcessor getDelegate() {
+    return delegate.get();
+  }
+
+  private Model processModel(Model projectModel, Map<String, ?> options) throws IOException {
     try {
-      Model model = Throwing.uncheck(() -> processModelImpl(projectModel, options));
-      return model.clone();
+      initPomFile(projectModel, options);
+      if (usesRevision(projectModel)) {
+        addUpdatePomMojo(projectModel);
+      }
+      return projectModel.clone();
     } catch (GitverException e) {
       throw new IOException(e.getMessage(), e);
     }
   }
 
-  private Model processModelImpl(Model projectModel, Map<String, ?> options) {
-    Source pomSource = (Source) options.get(ModelProcessor.SOURCE);
-    if (pomSource == null) {
-      return skip(projectModel, "missing pom file");
-    }
-    projectModel.setPomFile(new File(pomSource.getLocation()));
-
-    File pomFile = projectModel.getPomFile();
-    if (!pomFile.getName().endsWith(".xml")) {
-      return projectModel;
-    }
-
-    Coords projectCoords = Coords.of(projectModel);
-    if (StringUtil.isBlank(projectCoords.version())) {
-      return skip(projectModel, "indeterminate version");
-    }
-
-    SessionState state = sessionHolder.current().orElse(null);
-    if (state == null) {
-      return skip(projectModel, "missing session");
-    }
-
-    GitverContext context = state.context(projectModel).orElse(null);
-    if (context == null) {
-      return skip(projectModel, "no context");
-    }
-
-    if (!context.relatedProjects().contains(projectCoords)) {
-      return skip(projectModel, "unrelated project");
-    }
-
-    if (!ModelUpdater.usesRevision(projectModel)) {
-      warnNotUsingRevision(pomFile);
-      return projectModel;
-    }
-
-    Model versionedModel =
-        state.versionedModels().putIfAbsent(canonicalPath(pomFile), projectModel);
-    if (versionedModel != null) {
-      return versionedModel;
-    }
-
-    context.modelUpdater().update(projectModel);
-    PomXmlWriter.write(projectModel, getLocatedPom(projectModel).toPath());
-    addUpdatePomMojo(projectModel);
-    return projectModel;
+  private static void initPomFile(Model projectModel, Map<String, ?> options) {
+    Optional.ofNullable(options.get(ModelProcessor.SOURCE))
+        .filter(Source.class::isInstance)
+        .map(Source.class::cast)
+        .map(Source::getLocation)
+        .map(File::new)
+        .ifPresent(projectModel::setPomFile);
   }
 
-  private static Model skip(Model projectModel, String reason) {
-    log.debug("skipping model - {} - {}", reason, projectModel.getPomFile());
-    return projectModel;
+  private static boolean usesRevision(Model projectModel) {
+    if (Optional.ofNullable(projectModel.getPomFile())
+        .filter(f -> f.getName().endsWith(".xml"))
+        .isEmpty()) {
+      return false;
+    }
+
+    return Stream.of(
+            Optional.ofNullable(projectModel.getVersion()),
+            Optional.ofNullable(projectModel.getParent()).map(Parent::getVersion))
+        .filter(Optional::isPresent)
+        .map(Optional::get)
+        .anyMatch(REVISION_EXPRESSION::equals);
   }
 
-  private static void warnNotUsingRevision(File pomFile) {
-    log.warn(
-        "skipping model - neither the project nor its parent version is {} - {}",
-        Constants.REVISION_PLACEHOLDER,
-        pomFile);
-  }
-
-  private File getLocatedPom(Model projectModel) {
-    // Another ModelProcessor (e.g. polyglot) may have read the model, but we patch the pom XML.
-    return locatePom(projectModel.getProjectDirectory());
-  }
-
-  // Setting the versioned pom as the model pom right away breaks plugins that update the original
-  // pom (e.g. versions-maven-plugin:set), so a build plugin swaps it in at execution instead.
+  /**
+   * Setting the versioned pom as the model pom right away breaks plugins that update the original
+   * pom (e.g. versions-maven-plugin:set), so a build plugin swaps it in at execution instead.
+   */
   private static void addUpdatePomMojo(Model projectModel) {
-    addToBuild(projectModel, UpdatePomMojo.asPluginWithExecution());
-  }
-
-  private static void addToBuild(Model projectModel, Plugin plugin) {
+    Plugin plugin = UpdatePomMojo.asPluginWithExecution();
+    String pluginKey = plugin.getKey();
     Build build = getBuild(projectModel);
-    build.getPlugins().add(0, plugin);
-    configureEnforcerPlugin(projectModel, plugin.getKey());
+    if (!build.getPluginsAsMap().containsKey(pluginKey)) {
+      build.getPlugins().add(0, plugin);
+    }
+    configureEnforcerPlugin(projectModel, pluginKey);
   }
 
   private static Build getBuild(Model projectModel) {

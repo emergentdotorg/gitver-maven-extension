@@ -1,4 +1,4 @@
-package lol.wud.gitver.util;
+package lol.wud.gitver.git;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

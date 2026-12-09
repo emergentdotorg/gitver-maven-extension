@@ -1,6 +1,6 @@
 import java.time.Instant
 
-String expectedVer = "0.4.5-SNAPSHOT"
+String expectedVer = "0.0.1-SNAPSHOT"
 
 def baseDir = new File("$basedir")
 def repoDir = new File("$localRepositoryPath")

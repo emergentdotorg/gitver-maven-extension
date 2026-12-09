@@ -13,12 +13,10 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import lol.wud.gitver.maven.Constants;
 import lol.wud.gitver.util.ExecTool;
 import lol.wud.gitver.util.ExecTool.Result;
 import lol.wud.gitver.util.GitverException;
 import lol.wud.gitver.util.StringUtil;
-import lol.wud.gitver.util.VersionTag;
 import lombok.Builder.Default;
 import lombok.EqualsAndHashCode;
 import lombok.Value;
@@ -33,14 +31,14 @@ class DefaultGitSituation extends GitSituation {
 
   private static final Pattern LONG_DESCRIPTION = Pattern.compile("(.+)-(\\d+)-g([0-9a-f]+)");
 
-  private static final String EXCLUDE_GITVER_POMS = ":(exclude,glob)**/" + Constants.GITVER_POM_XML;
+  private static final String EXCLUDE_GITVER_POMS = ":(exclude,glob)**/" + GITVER_POM_XML_PATH;
 
   private static final String[] DESCRIBE = {
     "describe", "--tags", "--long", "--first-parent", "--abbrev=7",
     "--match", "v[0-9]*", "--match", "[0-9]*", "HEAD"
   };
 
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
+  static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
   Path root;
 

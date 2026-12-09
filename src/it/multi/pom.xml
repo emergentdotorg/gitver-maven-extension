@@ -12,10 +12,6 @@
   <version>${revision}</version>
   <packaging>pom</packaging>
 
-  <properties>
-    <revision>0.0.1-SNAPSHOT</revision>
-  </properties>
-
   <modules>
     <module>api</module>
     <module>logic</module>
@@ -27,7 +23,7 @@
       <dependency>
         <groupId>test.multi</groupId>
         <artifactId>api</artifactId>
-        <version>${project.version}</version>
+        <version>${revision}</version>
       </dependency>
       <dependency>
         <groupId>test.multi</groupId>

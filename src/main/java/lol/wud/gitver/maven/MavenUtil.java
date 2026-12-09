@@ -12,20 +12,16 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Supplier;
 import lol.wud.gitver.util.GitverException;
 import lol.wud.gitver.util.Memoized;
-import org.apache.maven.model.BuildBase;
 import org.apache.maven.model.Model;
-import org.apache.maven.model.ModelBase;
-import org.apache.maven.model.Profile;
 import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
 import org.apache.maven.shared.utils.logging.MessageUtils;
 import org.codehaus.plexus.util.xml.pull.XmlPullParserException;
-import org.jspecify.annotations.Nullable;
 
-@SuppressWarnings("deprecation")
 final class MavenUtil {
 
   private static final String GITVER_PROPERTIES_PATH = "META-INF/maven/gitver.properties";
@@ -63,16 +59,6 @@ final class MavenUtil {
     }
   }
 
-  public static @Nullable BuildBase getBuild(ModelBase modelBase) {
-    if (modelBase instanceof Profile profile) {
-      return profile.getBuild();
-    }
-    if (modelBase instanceof Model model) {
-      return model.getBuild();
-    }
-    throw new IllegalStateException("Unknown ModelBase subclass: " + modelBase.getClass());
-  }
-
   public static String extension(Coords coords) {
     return logHeader(coords, "[core extension]");
   }
@@ -92,21 +78,17 @@ final class MavenUtil {
         .build();
   }
 
-  public static Path findMvnDirectory(File pomFile) {
-    return findMvnDirectory(pomFile.toPath());
-  }
-
-  public static Path findMvnDirectory(Path path) {
+  public static Optional<Path> findMvnDirectory(Path path) {
     Path searchDirectory = path.toAbsolutePath().normalize();
     searchDirectory =
         Files.isRegularFile(searchDirectory) ? searchDirectory.getParent() : searchDirectory;
     while (searchDirectory != null) {
       Path mvnDir = searchDirectory.resolve(".mvn");
       if (Files.exists(mvnDir)) {
-        return mvnDir;
+        return Optional.of(mvnDir);
       }
       searchDirectory = searchDirectory.getParent();
     }
-    throw GitverException.of("Can not find .mvn directory in hierarchy of {}", path);
+    return Optional.empty();
   }
 }
