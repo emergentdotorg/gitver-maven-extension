@@ -63,6 +63,7 @@ final class MavenUtil {
     return logHeader(coords, "[core extension]");
   }
 
+  @SuppressWarnings("deprecation")
   private static String logHeader(Coords coords, String metaInfo) {
     String plainLog = coords + " " + metaInfo;
     String formattedLog =

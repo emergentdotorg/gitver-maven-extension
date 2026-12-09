@@ -63,7 +63,6 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <raw.emergentdotorg.url>https://raw.githubusercontent.com/emergentdotorg</raw.emergentdotorg.url>
     <requiredMavenVersion>${project.prerequisites.maven}</requiredMavenVersion>
-    <revision>0.0.1-SNAPSHOT</revision>
     <version.build-helper-maven-plugin>3.6.1</version.build-helper-maven-plugin>
     <version.central-publishing-maven-plugin>0.12.0</version.central-publishing-maven-plugin>
     <version.errorprone>2.42.0</version.errorprone>
