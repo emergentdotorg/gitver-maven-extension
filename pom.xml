@@ -38,7 +38,7 @@
   </developers>
 
   <prerequisites>
-    <maven>3.9.9</maven>
+    <maven>${version.maven}</maven>
   </prerequisites>
 
   <scm>
@@ -72,6 +72,7 @@
     <version.license-maven-plugin>2.9.0</version.license-maven-plugin>
     <version.lombok>1.18.48</version.lombok>
     <version.lombok-maven-plugin>1.18.20.0</version.lombok-maven-plugin>
+    <version.maven>3.9.9</version.maven>
     <version.maven-compiler-plugin>3.16.0</version.maven-compiler-plugin>
     <version.maven-dependency-plugin>3.11.0</version.maven-dependency-plugin>
     <version.maven-deploy-plugin>3.2.0</version.maven-deploy-plugin>
@@ -238,6 +239,7 @@
               <arg>--should-stop=ifError=FLOW</arg>
               <arg>-Xplugin:ErrorProne
                 -XepDisableWarningsInGeneratedCode
+                -XepExcludedPaths:.*/generated(-test)?-sources/.*
                 -Xep:AssignmentExpression:OFF
                 -Xep:EffectivelyPrivate:OFF
                 -Xep:EmptyCatch:OFF
@@ -359,6 +361,14 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-plugin-plugin</artifactId>
           <version>${version.maven-plugin-plugin}</version>
+          <executions>
+            <execution>
+              <id>helpmojo</id>
+              <goals>
+                <goal>helpmojo</goal>
+              </goals>
+            </execution>
+          </executions>
         </plugin>
 
         <plugin>
