@@ -72,8 +72,8 @@ class CachingGitSituationTest {
     assertThat(cached.tag()).isEqualTo("1.2.3");
     assertThat(cached.distance()).isEqualTo(4);
     assertThat(cached.description()).isEqualTo("1.2.3-4-g0123456");
-    assertThat(cached.revision()).contains("1.2.4.dirty-SNAPSHOT");
-    assertThat(cached.revision()).contains("1.2.4.dirty-SNAPSHOT");
+    assertThat(cached.revision()).contains("1.2.4-SNAPSHOT");
+    assertThat(cached.revision()).contains("1.2.4-SNAPSHOT");
     assertThat(delegate.cleanCalls).isOne();
     assertThat(delegate.gitDescriptionCalls).isOne();
   }

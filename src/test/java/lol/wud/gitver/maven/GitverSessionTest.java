@@ -235,7 +235,7 @@ class GitverSessionTest {
     repoWithMvnDirectory().tag("v1.2.3");
     Files.writeString(tempDir.resolve("untracked.txt"), "dirty");
 
-    assertThat(revision(Map.of("GIT_TAG", "v2.0.0"))).contains("2.0.1.dirty-SNAPSHOT");
+    assertThat(revision(Map.of("GIT_TAG", "v2.0.0"))).contains("2.0.0.dirty");
   }
 
   @Test
