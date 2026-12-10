@@ -56,32 +56,34 @@ public abstract class GitSituation {
             .orElseThrow(() -> GitverException.of("Not a version tag: {}", tag()));
 
     boolean dirty = !clean();
-    if (!dirty && distance() == 0) {
-      return Optional.of(tag.version());
+    if (distance() == 0) {
+      StringBuilder sb = new StringBuilder(tag.version());
+      if (dirty) {
+        sb.append(".dirty");
+      }
+      return Optional.of(sb.toString());
     }
 
     // A pre-release precedes its release, so snapshots after it still lead up to that release.
+    BigInteger major = tag.major();
     BigInteger minor = tag.minor();
     BigInteger patch = tag.patch();
     if (!tag.isPrerelease()) {
       if (minor == null) {
-        minor = BigInteger.ONE;
+        major = major.add(BigInteger.ONE);
       } else if (patch == null) {
-        patch = BigInteger.ONE;
+        minor = minor.add(BigInteger.ONE);
       } else {
         patch = patch.add(BigInteger.ONE);
       }
     }
     StringBuilder sb = new StringBuilder();
-    sb.append(tag.major());
+    sb.append(major);
     if (minor != null) {
       sb.append('.').append(minor);
     }
     if (patch != null) {
       sb.append('.').append(patch);
-    }
-    if (dirty) {
-      sb.append(".dirty");
     }
     return Optional.of(sb.append("-SNAPSHOT").toString());
   }

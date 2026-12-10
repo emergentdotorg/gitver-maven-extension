@@ -157,12 +157,12 @@ class GitSituationTest {
   }
 
   @Test
-  void dirtyOnPrereleaseTag_snapshotsTheRelease() throws Exception {
+  void dirtyOnPrereleaseTag_appendsDirty() throws Exception {
     commit("one");
     tag("v1.2.3-rc.1");
     Files.writeString(tempDir.resolve("untracked.txt"), "x");
 
-    assertThat(format()).contains("1.2.3.dirty-SNAPSHOT");
+    assertThat(format()).contains("1.2.3-rc.1.dirty");
   }
 
   @Test
@@ -195,11 +195,11 @@ class GitSituationTest {
   }
 
   @Test
-  void dirtyOnTag_incrementsPatchAndAddsSnapshot() throws Exception {
+  void dirtyOnTag_appendsDirty() throws Exception {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("untracked.txt"), "x");
-    assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
+    assertThat(format()).contains("1.2.3.dirty");
   }
 
   @Test
@@ -218,7 +218,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("target/other.txt"), "x");
-    assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
+    assertThat(format()).contains("1.2.3.dirty");
   }
 
   @Test
@@ -227,7 +227,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("module/target/other.txt"), "x");
-    assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
+    assertThat(format()).contains("1.2.3.dirty");
   }
 
   @Test
@@ -237,7 +237,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("target/tracked.txt"), "b");
-    assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
+    assertThat(format()).contains("1.2.3.dirty");
   }
 
   @Test
@@ -294,13 +294,31 @@ class GitSituationTest {
   }
 
   @Test
-  void dirtyPastTag_incrementsPatchAndAddsDirtySnapshot() throws Exception {
+  void dirtyPastTag_incrementsPatchAndAddsSnapshot() throws Exception {
     commit("one");
     tag("v1.2.3");
     commit("two");
     Files.writeString(tempDir.resolve("untracked.txt"), "x");
 
-    assertThat(format()).contains("1.2.4.dirty-SNAPSHOT");
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
+  }
+
+  @Test
+  void pastMajorMinorTag_incrementsMinorAndAddsSnapshot() throws Exception {
+    commit("one");
+    tag("v1.2");
+    commit("two");
+
+    assertThat(format()).contains("1.3-SNAPSHOT");
+  }
+
+  @Test
+  void pastMajorTag_incrementsMajorAndAddsSnapshot() throws Exception {
+    commit("one");
+    tag("v1");
+    commit("two");
+
+    assertThat(format()).contains("2-SNAPSHOT");
   }
 
   @Test
