@@ -27,19 +27,20 @@ final class MavenUtil {
   private static final String GITVER_PROPERTIES_PATH = "META-INF/maven/gitver.properties";
 
   private static final Supplier<Coords> gitverCoordsSupplier =
-      Memoized.by(() -> {
-        ClassLoader loader = MavenUtil.class.getClassLoader();
-        try (InputStream is = loader.getResourceAsStream(GITVER_PROPERTIES_PATH)) {
-          Properties props = new Properties();
-          props.load(is);
-          return Coords.of(
-              props.getProperty("project.groupId"),
-              props.getProperty("project.artifactId"),
-              props.getProperty("project.version"));
-        } catch (IOException e) {
-          throw new GitverException("Failed to read " + GITVER_PROPERTIES_PATH, e);
-        }
-      });
+      Memoized.by(
+          () -> {
+            ClassLoader loader = MavenUtil.class.getClassLoader();
+            try (InputStream is = loader.getResourceAsStream(GITVER_PROPERTIES_PATH)) {
+              Properties props = new Properties();
+              props.load(is);
+              return Coords.of(
+                  props.getProperty("project.groupId"),
+                  props.getProperty("project.artifactId"),
+                  props.getProperty("project.version"));
+            } catch (IOException e) {
+              throw new GitverException("Failed to read " + GITVER_PROPERTIES_PATH, e);
+            }
+          });
 
   public static Coords gitverCoords() {
     return gitverCoordsSupplier.get();

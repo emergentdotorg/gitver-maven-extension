@@ -77,9 +77,10 @@ class GitverSessionTest {
   @Test
   void setDefaultRevision_doesNotComputeWhenPropertyPresent() {
     session.getSystemProperties().setProperty(Constants.REVISION, "9.9.9");
-    session.setDefaultRevision(() -> {
-      throw new AssertionError("supplier must not be called");
-    });
+    session.setDefaultRevision(
+        () -> {
+          throw new AssertionError("supplier must not be called");
+        });
 
     assertThat(session.getUserProperties()).doesNotContainKey(Constants.REVISION);
   }

@@ -87,14 +87,15 @@ class PomXmlWriter {
     }
 
     ofNullable(propertiesEl.getChild(REVISION))
-        .ifPresent(revisionEl -> {
-          int index = propertiesEl.nodeIndexOf(revisionEl);
-          propertiesEl.removeNode(index);
-          if (index > 0
-              && propertiesEl.getNode(index - 1) instanceof Text text
-              && text.isWhitespace()) {
-            propertiesEl.removeNode(index - 1);
-          }
-        });
+        .ifPresent(
+            revisionEl -> {
+              int index = propertiesEl.nodeIndexOf(revisionEl);
+              propertiesEl.removeNode(index);
+              if (index > 0
+                  && propertiesEl.getNode(index - 1) instanceof Text text
+                  && text.isWhitespace()) {
+                propertiesEl.removeNode(index - 1);
+              }
+            });
   }
 }

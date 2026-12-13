@@ -11,6 +11,10 @@
   <artifactId>main</artifactId>
   <version>${revision}</version>
 
+  <scm>
+    <tag>v${revision}</tag>
+  </scm>
+
   <properties>
   </properties>
 

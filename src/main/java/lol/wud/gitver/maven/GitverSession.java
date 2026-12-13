@@ -41,10 +41,11 @@ public class GitverSession {
   private static Optional<Path> baseDirectory(MavenExecutionRequest request) {
     return Optional.ofNullable(request.getBaseDirectory())
         .map(Path::of)
-        .or(() ->
-            Optional.ofNullable(request.getProjectBuildingRequest().getProject())
-                .map(MavenProject::getBasedir)
-                .map(File::toPath));
+        .or(
+            () ->
+                Optional.ofNullable(request.getProjectBuildingRequest().getProject())
+                    .map(MavenProject::getBasedir)
+                    .map(File::toPath));
   }
 
   public void setDefaultRevision(Supplier<String> revision) {

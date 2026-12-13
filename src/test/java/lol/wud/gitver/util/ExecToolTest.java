@@ -66,14 +66,15 @@ class ExecToolTest {
     CountDownLatch release = new CountDownLatch(1);
     List<Runnable> blockers = new ArrayList<>();
     for (int i = 0; i < workers; i++) {
-      blockers.add(() -> {
-        started.countDown();
-        try {
-          release.await();
-        } catch (InterruptedException e) {
-          Thread.currentThread().interrupt();
-        }
-      });
+      blockers.add(
+          () -> {
+            started.countDown();
+            try {
+              release.await();
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          });
     }
     blockers.forEach(pool::execute);
     try {
