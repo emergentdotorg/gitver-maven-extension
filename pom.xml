@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.emergent.maven.parent</groupId>
     <artifactId>mojo-parent</artifactId>
-    <version>1.0.1-SNAPSHOT</version>
+    <version>1.0.2-SNAPSHOT</version>
   </parent>
 
   <groupId>lol.wud.gitver</groupId>
@@ -19,7 +19,7 @@
   <name>Gitver Maven Extension</name>
   <description>A Maven versioning extension based on Git status</description>
 
-  <url>https://github.com/emergentdotorg/gitver</url>
+  <url>https://github.com/emergentdotorg/gitver-maven-extension</url>
   <inceptionYear>2025</inceptionYear>
 
   <prerequisites>
@@ -27,30 +27,33 @@
   </prerequisites>
 
   <scm>
-    <connection>scm:git:https://github.com/emergentdotorg/gitver</connection>
-    <developerConnection>scm:ssh:git@github.com:emergentdotorg/gitver</developerConnection>
+    <connection>scm:git:https://github.com/emergentdotorg/gitver-maven-extension</connection>
+    <developerConnection>scm:ssh:git@github.com:emergentdotorg/gitver-maven-extension</developerConnection>
     <tag>v${revision}</tag>
-    <url>https://github.com/emergentdotorg/gitver</url>
+    <url>https://github.com/emergentdotorg/gitver-maven-extension</url>
   </scm>
 
   <issueManagement>
     <system>github.com</system>
-    <url>https://github.com/emergentdotorg/gitver/issues</url>
+    <url>https://github.com/emergentdotorg/gitver-maven-extension/issues</url>
   </issueManagement>
 
   <properties>
     <argLine />
+    <compilerLint>all,-processing</compilerLint>
     <maven.compiler.proc>full</maven.compiler.proc>
     <maven.compiler.release>17</maven.compiler.release>
-    <maven.version.lib.rules>file://${project.basedir}/version-rules.xml</maven.version.lib.rules>
+    <maven.version.rules>file://${project.basedir}/version-rules.xml</maven.version.rules>
+    <requiredJavaVersion>21</requiredJavaVersion>
     <version.lib.assertj>3.27.7</version.lib.assertj>
     <version.lib.decentxml>1.4</version.lib.decentxml>
     <version.lib.jspecify>1.0.1</version.lib.jspecify>
-    <version.lib.junit>5.14.4</version.lib.junit>
+    <version.lib.junit>5.14.5</version.lib.junit>
     <version.lib.maven-plugin-annotations>3.16.0</version.lib.maven-plugin-annotations>
     <version.lib.maven-shared-utils>3.5.0</version.lib.maven-shared-utils>
-    <version.lib.maven-verifier>2.0.0-M1</version.lib.maven-verifier>
-    <version.lib.mockito>5.24.0</version.lib.mockito>
+    <version.lib.maven-verifier>2.0.0</version.lib.maven-verifier>
+    <version.lib.mockito>5.25.0</version.lib.mockito>
+    <version.plugin.spotless-maven.gjf>2.0.0</version.plugin.spotless-maven.gjf>
   </properties>
 
   <build>
@@ -156,10 +159,95 @@
       <version>${version.lib.jspecify}</version>
     </dependency>
     <dependency>
+      <groupId>com.google.guava</groupId>
+      <artifactId>guava</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>commons-codec</groupId>
+      <artifactId>commons-codec</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.annotation</groupId>
+      <artifactId>javax.annotation-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.inject</groupId>
+      <artifactId>javax.inject</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-artifact</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-builder-support</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-core</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-model</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-model-builder</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-plugin-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
       <groupId>org.apache.maven.plugin-tools</groupId>
       <artifactId>maven-plugin-annotations</artifactId>
       <version>${version.lib.maven-plugin-annotations}</version>
       <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.codehaus.plexus</groupId>
+      <artifactId>plexus-utils</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.codehaus.plexus</groupId>
+      <artifactId>plexus-xml</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.sisu</groupId>
+      <artifactId>org.eclipse.sisu.inject</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.sisu</groupId>
+      <artifactId>org.eclipse.sisu.plexus</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.maven</groupId>
+      <artifactId>maven-compat</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.apache.maven.shared</groupId>

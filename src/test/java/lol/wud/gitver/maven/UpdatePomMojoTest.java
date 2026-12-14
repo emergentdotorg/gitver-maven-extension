@@ -67,11 +67,10 @@ class UpdatePomMojoTest {
     assertThat(plugin.getVersion()).isEqualTo(coords.version());
     assertThat(plugin.getExecutions())
         .singleElement()
-        .satisfies(
-            execution -> {
-              assertThat(execution.getId()).isEqualTo("update-pom");
-              assertThat(execution.getGoals()).containsExactly("update-pom");
-            });
+        .satisfies(execution -> {
+          assertThat(execution.getId()).isEqualTo("update-pom");
+          assertThat(execution.getGoals()).containsExactly("update-pom");
+        });
   }
 
   @Test
