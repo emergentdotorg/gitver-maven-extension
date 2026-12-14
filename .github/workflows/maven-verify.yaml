@@ -1,6 +1,6 @@
 name: Maven Verify
 
-# Runs the unit and integration tests for pull requests.
+# Runs the unit and integration tests for pull requests, via the reusable workflow.
 
 on:
   workflow_dispatch:
@@ -19,32 +19,4 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: "temurin"
-          cache: "maven"
-
-      - name: Set up Maven
-        uses: stCarolas/setup-maven@v5.1
-        with:
-          maven-version: "3.9.9"
-
-      - name: Build and test
-        run: mvn -B -ntp -e -U clean verify -Prun-its
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-reports
-          path: |
-            target/surefire-reports/
-            target/its/*/build.log
-          if-no-files-found: ignore
+    uses: emergentdotorg/github-actions/.github/workflows/maven-verify-reusable.yaml@devel
