@@ -22,7 +22,7 @@ Register the extension in `.mvn/extensions.xml`:
   <extension>
     <groupId>lol.wud.gitver</groupId>
     <artifactId>gitver-maven-extension</artifactId>
-    <version>0.0.4</version>
+    <version>0.0.8</version>
   </extension>
 </extensions>
 ```
@@ -63,12 +63,12 @@ describe --tags --first-parent`). A version tag is a [semantic version](https://
 |--------------------------------------|--------------------------------------------------------------------------------------|
 | on the tag, no uncommitted changes   | the tag without its `v`, e.g. `1.2.3` or `1.2.3-rc.1`                                |
 | past the tag, no uncommitted changes | `major.minor.patch` with `patch` incremented plus `-SNAPSHOT`, e.g. `1.2.4-SNAPSHOT` |
-| uncommitted changes                  | as above plus `.dirty`, e.g. `1.2.4.dirty-SNAPSHOT`                                  |
+| uncommitted changes                  | the same as past the tag, e.g. `1.2.4-SNAPSHOT`                                      |
 | no version tag found                 | `0.0.1-SNAPSHOT`                                                                     |
 
 After a pre-release tag the `patch` is not incremented, because the release it leads up to is still unreleased:
-`v1.2.3-rc.1` is followed by `1.2.3-SNAPSHOT`. After a tag without a patch number the missing number becomes `1`
-instead: `v1.2` is followed by `1.2.1-SNAPSHOT`, and `v2` by `2.1-SNAPSHOT`.
+`v1.2.3-rc.1` is followed by `1.2.3-SNAPSHOT`. After a tag without a patch number the `minor` is incremented instead,
+and after a tag without a `minor` the `major` is: `v1.2` is followed by `1.3-SNAPSHOT`, and `v1` by `2-SNAPSHOT`.
 
 Untracked files count as uncommitted changes. Changes to `.gitver-pom.xml` files are never counted.
 

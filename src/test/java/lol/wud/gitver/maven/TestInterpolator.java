@@ -2,6 +2,7 @@ package lol.wud.gitver.maven;
 
 import java.util.Optional;
 import org.apache.maven.execution.MavenExecutionRequest;
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.building.DefaultModelBuildingRequest;
 import org.apache.maven.model.building.ModelBuildingRequest;
@@ -15,8 +16,11 @@ final class TestInterpolator {
 
   private TestInterpolator() {}
 
-  static Model interpolate(GitverSession session, Model raw) {
-    MavenExecutionRequest request = session.request();
+  static Model interpolate(MavenSession session, Model raw) {
+    return interpolate(session.getRequest(), raw);
+  }
+
+  static Model interpolate(MavenExecutionRequest request, Model raw) {
     ModelBuildingRequest req = new DefaultModelBuildingRequest();
     Optional.ofNullable(request.getUserProperties()).ifPresent(req::setUserProperties);
     Optional.ofNullable(request.getSystemProperties()).ifPresent(req::setSystemProperties);

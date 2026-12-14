@@ -56,12 +56,8 @@ public abstract class GitSituation {
             .orElseThrow(() -> GitverException.of("Not a version tag: {}", tag()));
 
     boolean dirty = !clean();
-    if (distance() == 0) {
-      StringBuilder sb = new StringBuilder(tag.version());
-      if (dirty) {
-        sb.append(".dirty");
-      }
-      return Optional.of(sb.toString());
+    if (!dirty && distance() == 0) {
+      return Optional.of(tag.version());
     }
 
     // A pre-release precedes its release, so snapshots after it still lead up to that release.

@@ -157,12 +157,12 @@ class GitSituationTest {
   }
 
   @Test
-  void dirtyOnPrereleaseTag_appendsDirty() throws Exception {
+  void dirtyOnPrereleaseTag_snapshotsTheRelease() throws Exception {
     commit("one");
     tag("v1.2.3-rc.1");
     Files.writeString(tempDir.resolve("untracked.txt"), "x");
 
-    assertThat(format()).contains("1.2.3-rc.1.dirty");
+    assertThat(format()).contains("1.2.3-SNAPSHOT");
   }
 
   @Test
@@ -195,11 +195,11 @@ class GitSituationTest {
   }
 
   @Test
-  void dirtyOnTag_appendsDirty() throws Exception {
+  void dirtyOnTag_incrementsPatchAndAddsSnapshot() throws Exception {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("untracked.txt"), "x");
-    assertThat(format()).contains("1.2.3.dirty");
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
   }
 
   @Test
@@ -218,7 +218,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("target/other.txt"), "x");
-    assertThat(format()).contains("1.2.3.dirty");
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
   }
 
   @Test
@@ -227,7 +227,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("module/target/other.txt"), "x");
-    assertThat(format()).contains("1.2.3.dirty");
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
   }
 
   @Test
@@ -237,7 +237,7 @@ class GitSituationTest {
     commit("one");
     tag("v1.2.3");
     Files.writeString(tempDir.resolve("target/tracked.txt"), "b");
-    assertThat(format()).contains("1.2.3.dirty");
+    assertThat(format()).contains("1.2.4-SNAPSHOT");
   }
 
   @Test

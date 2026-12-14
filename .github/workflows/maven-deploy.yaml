@@ -1,12 +1,18 @@
 name: Maven Deploy
 
-# Releases when invoked: picks the next version, tests it, deploys it to Maven Central and tags the commit. Run it
-# manually to release a specific version instead of the next patch.
+# Releases when a pull request is merged to main, or on manual invocation: picks the next version, tests it,
+# deploys it to Maven Central and tags the commit. Run it manually to release a specific version instead of the
+# next patch. The steps live in the reusable workflow.
 #
 # Secrets: DEPLOY_CENTRAL_ACTOR and DEPLOY_CENTRAL_TOKEN (Central Portal user token),
 # MAVEN_GPG_KEY (ASCII-armored private key) and MAVEN_GPG_PASSPHRASE.
 
 on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version:
@@ -25,83 +31,7 @@ permissions:
 jobs:
   release:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha || github.ref }}
-          # tags and history are needed to determine the version
-          fetch-depth: 0
-
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: "temurin"
-          cache: "maven"
-          # writes a settings.xml whose 'central' server reads these environment variables
-          server-id: central
-          server-username-env-var: CENTRAL_USERNAME
-          server-password-env-var: CENTRAL_PASSWORD
-
-      - name: Set up Maven
-        uses: stCarolas/setup-maven@v5.1
-        with:
-          maven-version: "3.9.9"
-
-      - name: Set up Git
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-
-      - name: Determine version
-        id: version
-        env:
-          REQUESTED_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          if [[ -n "${REQUESTED_VERSION}" ]]; then
-            version="${REQUESTED_VERSION#v}"
-          else
-            version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout | sed 's/-SNAPSHOT//')
-          fi
-          if [[ "$version" == *".dirty"* ]]; then
-            echo "::error::Unable to deploy dirty version: ${version}"
-            exit 1
-          fi
-          released="$(git tag --points-at HEAD --list v${version} | grep -E '^v[0-9]+(\.[0-9]+)*$' || true)"
-          if [[ -n "${released}" ]]; then
-            echo "Already tagged: v${version}" >> "$GITHUB_STEP_SUMMARY"
-          else
-            git tag -a "v${version}" -m "Release ${version}"
-          fi
-          echo "Releasing version ${version}"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-
-      - name: Build and test
-        if: steps.version.outputs.skip != 'true'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: mvn -B -ntp -e clean verify -Prun-its
-
-      - name: Deploy
-        if: steps.version.outputs.skip != 'true'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          DEPLOY_SERVER: central
-          CENTRAL_USERNAME: ${{ secrets.DEPLOY_CENTRAL_ACTOR }}
-          CENTRAL_PASSWORD: ${{ secrets.DEPLOY_CENTRAL_TOKEN }}
-          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
-          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-        run: |
-          mvn -B -ntp -e deploy -DskipTests -Dinvoker.skip=true
-
-      - name: Tag release
-        if: success() && steps.version.outputs.skip != 'true'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          git push origin "v${VERSION}"
-          echo "Released and tagged v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+    uses: emergentdotorg/github-actions/.github/workflows/maven-deploy-reusable.yaml@devel
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
