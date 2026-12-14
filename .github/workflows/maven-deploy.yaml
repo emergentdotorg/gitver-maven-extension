@@ -66,8 +66,8 @@ jobs:
           else
             version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout | sed 's/-SNAPSHOT//')
           fi
-          if [[ "$version" == *".dirty"* ]]; then
-            echo "::error::Unable to deploy dirty version: ${version}"
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Unable to deploy from a dirty working tree"
             exit 1
           fi
           released="$(git tag --points-at HEAD --list v${version} | grep -E '^v[0-9]+(\.[0-9]+)*$' || true)"
