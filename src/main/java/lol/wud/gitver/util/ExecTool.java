@@ -18,38 +18,34 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import lombok.experimental.UtilityClass;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Value;
+import lombok.With;
 import org.jspecify.annotations.Nullable;
 
-@UtilityClass
+@Value
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ExecTool {
 
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofDays(1);
+  public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
-  public static String invoke(Path directory, String... args) {
-    return invoke(directory, null, null, args);
+  @With Path directory;
+  @With @Nullable Duration timeout;
+  @With @Nullable Map<String, String> environment;
+
+  public static ExecTool create(Path directory) {
+    return new ExecTool(directory, null, null);
   }
 
-  public static String invoke(
-      Path directory,
-      @Nullable Map<String, String> environment,
-      @Nullable Duration timeout,
-      String... args) {
-    Result result = invokeWithResult(directory, environment, timeout, args);
+  public String invoke(String... args) {
+    Result result = invokeWithResult(args);
     result.assertNormalExitValue();
     return result.normalize().out();
   }
 
-  public static Result invokeWithResult(Path directory, String... args) {
-    return invokeWithResult(directory, null, null, args);
-  }
-
-  public static Result invokeWithResult(
-      Path cwd,
-      @Nullable Map<String, String> environment,
-      @Nullable Duration timeout,
-      String... args) {
-    Path directory = cwd.toAbsolutePath().normalize();
+  public Result invokeWithResult(String... args) {
+    Path directory = this.directory.toAbsolutePath().normalize();
     Process proc = createProcess(directory, environment, args);
     // Dedicated threads: blocking reads must not depend on the shared common pool.
     CompletableFuture<String> out = read(proc.getInputStream(), "stdout");

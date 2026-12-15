@@ -34,18 +34,20 @@ import org.codehaus.plexus.util.xml.Xpp3Dom;
 @Slf4j
 @Singleton
 @Named("core-default")
-public class GitverModelProcessor implements ModelProcessor {
+public class MavenModelProcessor implements ModelProcessor {
 
   private final Supplier<ModelProcessor> delegate;
 
   @Inject
-  public GitverModelProcessor(List<ModelProcessor> processors) {
+  public MavenModelProcessor(List<ModelProcessor> processors) {
     this.delegate =
-        Memoized.by(() ->
-            processors.stream()
-                .filter(processor -> processor != this)
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException("Missing default ModelProcessor")));
+        Memoized.by(
+            () ->
+                processors.stream()
+                    .filter(processor -> processor != this)
+                    .findFirst()
+                    .orElseThrow(
+                        () -> new NoSuchElementException("Missing default ModelProcessor")));
   }
 
   @Override
@@ -137,24 +139,27 @@ public class GitverModelProcessor implements ModelProcessor {
         .filter(Objects::nonNull)
         .flatMap(pluginContainer -> pluginContainer.getPlugins().stream())
         .filter(plugin -> Constants.ENFORCER_KEY.equals(plugin.getKey()))
-        .flatMap(plugin ->
-            Stream.concat(
-                Stream.of(plugin.getConfiguration()),
-                plugin.getExecutions().stream().map(PluginExecution::getConfiguration)))
+        .flatMap(
+            plugin ->
+                Stream.concat(
+                    Stream.of(plugin.getConfiguration()),
+                    plugin.getExecutions().stream().map(PluginExecution::getConfiguration)))
         .filter(Xpp3Dom.class::isInstance)
         .map(Xpp3Dom.class::cast)
         .map(configuration -> configuration.getChild("rules"))
         .filter(Objects::nonNull)
         .map(rules -> rules.getChild("requirePluginVersions"))
         .filter(Objects::nonNull)
-        .forEach(requirePluginVersionsNode -> {
-          Xpp3Dom uncheckedNode = getOrCreateNode(requirePluginVersionsNode, "unCheckedPluginList");
-          String updatedUncheckedValue =
-              Stream.concat(Stream.of(uncheckedNode.getValue()), Arrays.stream(pluginKeys))
-                  .filter(StringUtil::isNotBlank)
-                  .collect(Collectors.joining(","));
-          uncheckedNode.setValue(updatedUncheckedValue);
-        });
+        .forEach(
+            requirePluginVersionsNode -> {
+              Xpp3Dom uncheckedNode =
+                  getOrCreateNode(requirePluginVersionsNode, "unCheckedPluginList");
+              String updatedUncheckedValue =
+                  Stream.concat(Stream.of(uncheckedNode.getValue()), Arrays.stream(pluginKeys))
+                      .filter(StringUtil::isNotBlank)
+                      .collect(Collectors.joining(","));
+              uncheckedNode.setValue(updatedUncheckedValue);
+            });
   }
 
   private static Xpp3Dom getOrCreateNode(Xpp3Dom parent, String childName) {

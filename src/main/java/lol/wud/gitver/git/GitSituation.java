@@ -109,13 +109,9 @@ public abstract class GitSituation {
       }
 
       Result toplevel =
-          ExecTool.invokeWithResult(
-              directory,
-              environment,
-              DefaultGitSituation.DEFAULT_TIMEOUT,
-              "git",
-              "rev-parse",
-              "--show-toplevel");
+          ExecTool.create(directory)
+              .withEnvironment(environment)
+              .invokeWithResult("git", "rev-parse", "--show-toplevel");
       if (toplevel.ok()) {
         return Optional.of(Path.of(toplevel.out()));
       }
