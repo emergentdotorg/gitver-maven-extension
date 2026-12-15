@@ -38,7 +38,7 @@ class DefaultGitSituation extends GitSituation {
     "--match", "v[0-9]*", "--match", "[0-9]*", "HEAD"
   };
 
-  static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
+  static final Duration DEFAULT_TIMEOUT = ExecTool.DEFAULT_TIMEOUT;
 
   Path root;
 
@@ -112,11 +112,17 @@ class DefaultGitSituation extends GitSituation {
   }
 
   private String invoke(String... args) {
-    return ExecTool.invoke(root, environment, timeout, prependGit(args));
+    return ExecTool.create(root)
+        .withEnvironment(environment)
+        .withTimeout(timeout)
+        .invoke(prependGit(args));
   }
 
   private Result invokeWithResult(String... args) {
-    return ExecTool.invokeWithResult(root, environment, timeout, prependGit(args));
+    return ExecTool.create(root)
+        .withEnvironment(environment)
+        .withTimeout(timeout)
+        .invokeWithResult(prependGit(args));
   }
 
   private static String[] prependGit(String[] args) {
