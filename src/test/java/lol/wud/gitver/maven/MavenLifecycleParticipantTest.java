@@ -13,11 +13,11 @@ import org.apache.maven.execution.MavenSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class GitverLifecycleParticipantTest {
+class MavenLifecycleParticipantTest {
 
   @TempDir Path tempDir;
 
-  private final GitverLifecycleParticipant participant = new GitverLifecycleParticipant();
+  private final MavenLifecycleParticipant participant = new MavenLifecycleParticipant();
 
   @Test
   void setsRevisionFromGit() throws Exception {

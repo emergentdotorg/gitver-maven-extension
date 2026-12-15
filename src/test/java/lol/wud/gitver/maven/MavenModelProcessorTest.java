@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class GitverModelProcessorTest {
+class MavenModelProcessorTest {
 
   private static final String GITVER_KEY =
       MavenUtil.gitverCoords().groupId() + ":" + MavenUtil.gitverCoords().artifactId();
@@ -80,7 +80,7 @@ class GitverModelProcessorTest {
   void skipsWhenSourceMissing() throws Exception {
     StubProcessor stub = new StubProcessor(model("${revision}", null));
 
-    Model result = new GitverModelProcessor(List.of(stub)).read(new File("pom.xml"), Map.of());
+    Model result = new MavenModelProcessor(List.of(stub)).read(new File("pom.xml"), Map.of());
 
     assertThat(result.getPomFile()).isNull();
     assertThat(result.getBuild()).isNull();
@@ -254,7 +254,7 @@ class GitverModelProcessorTest {
   void allReadVariantsProcessModel() throws Exception {
     Map<String, ?> options = Map.of(ModelProcessor.SOURCE, new FileSource(pomXml()));
     StubProcessor stub = new StubProcessor(model("${revision}", null));
-    GitverModelProcessor processor = new GitverModelProcessor(List.of(stub));
+    MavenModelProcessor processor = new MavenModelProcessor(List.of(stub));
 
     Model fromFile = processor.read(new File(tempDir, "pom.xml"), options);
     Model fromReader = processor.read(new StringReader(""), options);
@@ -271,7 +271,7 @@ class GitverModelProcessorTest {
     StubProcessor stub = new StubProcessor(model("1.0.0", null));
     Map<String, ?> options = Map.of(ModelProcessor.SOURCE, new FileSource(pomXml()));
 
-    Model result = new GitverModelProcessor(List.of(stub)).read(new StringReader(""), options);
+    Model result = new MavenModelProcessor(List.of(stub)).read(new StringReader(""), options);
 
     assertThat(result).isNotSameAs(stub.returned.get(0));
     assertThat(result.getVersion()).isEqualTo("1.0.0");
@@ -281,7 +281,7 @@ class GitverModelProcessorTest {
   void locatePomDelegates() {
     StubProcessor stub = new StubProcessor(new Model());
 
-    File located = new GitverModelProcessor(List.of(stub)).locatePom(tempDir);
+    File located = new MavenModelProcessor(List.of(stub)).locatePom(tempDir);
 
     assertThat(located).isEqualTo(new File(tempDir, "located.xml"));
   }
@@ -289,7 +289,7 @@ class GitverModelProcessorTest {
   @Test
   void skipsItselfWhenChoosingDelegate() {
     List<ModelProcessor> processors = new ArrayList<>();
-    GitverModelProcessor processor = new GitverModelProcessor(processors);
+    MavenModelProcessor processor = new MavenModelProcessor(processors);
     processors.add(processor);
     processors.add(new StubProcessor(new Model()));
 
@@ -298,7 +298,7 @@ class GitverModelProcessorTest {
 
   @Test
   void missingDelegateThrowsOnUse() {
-    GitverModelProcessor processor = new GitverModelProcessor(List.of());
+    MavenModelProcessor processor = new MavenModelProcessor(List.of());
 
     assertThatThrownBy(() -> processor.locatePom(tempDir))
         .isInstanceOf(NoSuchElementException.class);
@@ -311,7 +311,7 @@ class GitverModelProcessorTest {
   }
 
   private static Model process(Model model, File pom) throws Exception {
-    GitverModelProcessor processor = new GitverModelProcessor(List.of(new StubProcessor(model)));
+    MavenModelProcessor processor = new MavenModelProcessor(List.of(new StubProcessor(model)));
     return processor.read(pom, Map.of(ModelProcessor.SOURCE, new FileSource(pom)));
   }
 
